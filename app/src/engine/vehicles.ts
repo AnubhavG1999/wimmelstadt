@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng } from './geo';
 import { buildPath, type Path } from './paths';
-import type { Build, HeroSpot, ParkedSpot, Route, TrafficKind, TrafficType } from './tile';
+import type { Build, Guest, HeroSpot, ParkedSpot, Route, TrafficKind, TrafficType } from './tile';
 import { Bulbs, Discs, Flames, Lamps, Smoke, Sparks, Strips } from './effects';
 import type { Lamp, PartyTrick, Pipe, TrickFx, TrickRun } from './tricks';
 
@@ -277,9 +277,12 @@ interface Veh {
   /** Whether it throws a beam ahead at night. */
   lamps: boolean;
   hero: Hero | null;
+  /** A vehicle that its tile draws, and whether the tile moves it too for now: see `Guest` in tile.ts. */
+  guest: Guest | null;
+  towed: boolean;
   heading: number; turn: number; lit: boolean;
   fx: number; // slot among the moving vehicles, or -1
-  shadow: number;
+  shadow: number; // slot among the shadows, or -1
   phase: number;
   pos: THREE.Vector3;
 }
@@ -301,8 +304,8 @@ export interface Vehicles {
   showHeroes(on: boolean): void;
   /** The lanes that routes were found to share, for checking a tile's roads: which two routes, where along each, and for how long. */
   shared(): { route: string; other: string; from: number; otherFrom: number; length: number }[];
-  /** Where every moving vehicle is, for checking a tile's roads: its route, how far along it, its speed and its place. */
-  positions(): { route: string; s: number; v: number; x: number; y: number; z: number; hero: boolean }[];
+  /** Where every moving vehicle is, for checking a tile's roads: its route, how far along it, its speed and its place, which way it points, and how long and wide it is. */
+  positions(): { route: string; s: number; v: number; x: number; y: number; z: number; h: number; len: number; wid: number; hero: boolean; guest: boolean }[];
 }
 
 /**
@@ -445,7 +448,7 @@ const SWAY = 1.1;
 /** Where a hero's headlamps are unless its trick says otherwise: at the corners of its nose. */
 const NOSE_LAMPS: Lamp = { along: 0.43, across: 0.33, up: 1, wide: 0.17 };
 
-export function buildVehicles(k: Build, routes: Route[], parked: ParkedSpot[], heroSpots: HeroSpot[], kinds: TrafficKind[] = []): Vehicles {
+export function buildVehicles(k: Build, routes: Route[], parked: ParkedSpot[], heroSpots: HeroSpot[], kinds: TrafficKind[] = [], guests: Guest[] = []): Vehicles {
   const group = new THREE.Group();
   const rand = rng(8675309);
   // the plain kinds first, always in the same order, and then the tile's own
@@ -466,7 +469,7 @@ export function buildVehicles(k: Build, routes: Route[], parked: ParkedSpot[], h
   const paints = new Map<Veh, number[]>();
 
   const blank = (): Veh => ({
-    id: serial++, path: null, s: 0, v: 0, vmax: 0, pace: 1, held: 0, len: 7, wid: 3, wb: 4.4, type: -1, inst: -1, hero: null, lamps: true,
+    id: serial++, path: null, s: 0, v: 0, vmax: 0, pace: 1, held: 0, len: 7, wid: 3, wb: 4.4, type: -1, inst: -1, hero: null, guest: null, towed: false, lamps: true,
     heading: 0, turn: 0, lit: false, fx: -1, shadow: -1, phase: rand() * 10, pos: new THREE.Vector3(),
   });
 
@@ -607,6 +610,17 @@ export function buildVehicles(k: Build, routes: Route[], parked: ParkedSpot[], h
   const poolMat = new THREE.MeshBasicMaterial({ color: 0xffe2b0, map: poolTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
   const sprayMat = new THREE.MeshBasicMaterial({ color: 0xc8d6ff, alphaMap: sprayTex, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
 
+  // The tile's own one-of-a-kind vehicles. Each has its place among the sprays; its tile draws its shadow and its lamps.
+  const guestVehs: Veh[] = [];
+  for (const guest of guests) {
+    const v = blank();
+    v.guest = guest;
+    v.len = guest.len; v.wid = guest.wid; v.wb = guest.wb;
+    v.lamps = false;
+    v.fx = movingCount++;
+    guestVehs.push(v);
+  }
+
   // Heroes arrive after the tile is built, so there is room kept for them.
   let shadowCount = vehs.length, fxCount = movingCount;
   vehs.forEach((v, i) => (v.shadow = i));
@@ -682,6 +696,8 @@ export function buildVehicles(k: Build, routes: Route[], parked: ParkedSpot[], h
       h.group.matrixWorldNeedsUpdate = true;
       h.fwd.copy(fwd);
       h.up.copy(up);
+    } else if (v.guest) {
+      v.guest.place(pos, fwd, up, v.v);
     } else {
       m4.makeBasis(fwd, up, right).setPosition(pos);
       batches[v.type].setMatrixAt(v.inst, m4);
@@ -701,7 +717,7 @@ export function buildVehicles(k: Build, routes: Route[], parked: ParkedSpot[], h
     sz.copy(right).multiplyScalar(v.wid + 1.1);
     p2.copy(pos).addScaledVector(up, 0.07);
     m4.makeBasis(sx, up, sz).setPosition(p2);
-    shadows.setMatrixAt(v.shadow, m4);
+    if (v.shadow >= 0) shadows.setMatrixAt(v.shadow, m4);
     if (!moving || v.fx < 0) return;
     // the beam ahead: it starts at the nose, as wide as the lamps are apart, and
     // stays within the lane at its far end
@@ -932,6 +948,8 @@ export function buildVehicles(k: Build, routes: Route[], parked: ParkedSpot[], h
       const n = list.length, L = path.length;
       for (let i = 0; i < n; i++) {
         const v = list[i];
+        // a guest that its tile moves keeps the place it was given
+        if (v.towed) continue;
         // Whoever is behind it on its own route: how far. A trick may want to know.
         let behind = L;
         if (n > 1) {
@@ -1015,12 +1033,13 @@ export function buildVehicles(k: Build, routes: Route[], parked: ParkedSpot[], h
         let target = Math.min(limit > 0 ? limit * v.pace : v.vmax, bend);
         let pull = 9;
         const run = v.hero?.run;
-        if (run?.drive && v.hero) {
-          // a party trick has a say in how fast its hero goes, within what the bend allows
+        if ((run?.drive && v.hero) || v.guest?.drive) {
+          // a party trick has a say in how fast its hero goes, and a guest in how fast it goes itself, within what the bend allows
           // which way the bend goes that `r` is the radius of: the one it is in, or the one half a second ahead
           const here = v.s + v.len * 0.5, soon = here + v.v * 0.5;
           const turn = path.turnAt(path.radiusAt(soon) < path.radiusAt(here) ? soon : here);
-          const want = run.drive({ dt, time, night, wet, speed: v.v, cruise: target, gap: ahead ? gap : L, behind, bend: r, turn, straight: path.straightAt(here), crowd: onlookers(v.hero.road).length, lap: v.s / L }, v.hero.fx);
+          const told = { dt, time, night, wet, speed: v.v, cruise: target, gap: ahead ? gap : L, behind, bend: r, turn, straight: path.straightAt(here), crowd: onlookers(v.hero ? v.hero.road : v.pos).length, lap: v.s / L };
+          const want = v.guest?.drive ? v.guest.drive(told) : run!.drive!(told, v.hero!.fx);
           target = Math.min(want.speed, bend * 1.3);
           pull = want.accel ?? 9;
         }
@@ -1184,7 +1203,78 @@ export function buildVehicles(k: Build, routes: Route[], parked: ParkedSpot[], h
   const shared = (): ReturnType<Vehicles['shared']> =>
     [...loops.values()].flatMap((l) => l.shares.map((sh) => ({ route: l.def.id, other: sh.other.def.id, from: sh.a0, otherFrom: sh.b0, length: sh.len })));
   const positions = (): ReturnType<Vehicles['positions']> =>
-    [...loops.values()].flatMap((l) => l.list.map((v) => ({ route: l.def.id, s: v.s, v: v.v, x: v.pos.x, y: v.pos.y, z: v.pos.z, hero: v.hero !== null })));
+    [...loops.values()].flatMap((l) => l.list.map((v) => {
+      l.path.at(v.s + v.wb / 2, A);
+      l.path.at(v.s - v.wb / 2, B);
+      return { route: l.def.id, s: v.s, v: v.v, x: v.pos.x, y: v.pos.y, z: v.pos.z, h: Math.atan2(A.z - B.z, A.x - B.x), len: v.len, wid: v.wid, hero: v.hero !== null, guest: v.guest !== null };
+    }));
+
+  // --- guests ---
+  for (const v of guestVehs) {
+    const guest = v.guest!, loop = loops.get(guest.route);
+    const dry = (): void => {
+      pools.setMatrixAt(v.fx, NOTHING);
+      sprays.setMatrixAt(v.fx, NOTHING);
+    };
+    dry();
+    if (!loop) {
+      console.warn(`There is no route called "${guest.route}" on this tile for its guest to drive.`);
+      continue;
+    }
+    const { path, list } = loop, L = path.length;
+    const onRoute = (s: number): number => ((s % L) + L) % L;
+    v.path = path;
+    v.pace = 1.08;
+    v.vmax = loop.def.speed * v.pace;
+    guest.start({
+      length: L,
+      at: (s, out) => path.at(s, out),
+      near: (x, z) => path.closest(x, z),
+      get on() { return list.includes(v); },
+      get s() { return v.s; },
+      get speed() { return v.v; },
+      room(s) {
+        const out = { ahead: L, aheadSpeed: 0, behind: L, behindSpeed: 0 };
+        for (const w of list) {
+          if (w === v) continue;
+          const ahead = onRoute(w.s - s) - w.len / 2, behind = onRoute(s - w.s) - w.len / 2;
+          if (ahead < out.ahead) { out.ahead = ahead; out.aheadSpeed = w.v; }
+          if (behind < out.behind) { out.behind = behind; out.behindSpeed = w.v; }
+        }
+        return out;
+      },
+      join(s, speed) {
+        const had = list.indexOf(v);
+        if (had >= 0) list.splice(had, 1);
+        v.s = onRoute(s);
+        v.v = speed;
+        v.len = guest.len;
+        v.held = 0;
+        v.towed = false;
+        // behind whoever is next ahead of it, going round: the list is in the order they drive
+        let next = 0, least = Infinity;
+        list.forEach((w, i) => {
+          const d = onRoute(w.s - v.s);
+          if (d < least) { least = d; next = i; }
+        });
+        list.splice(next, 0, v);
+      },
+      leave() {
+        const had = list.indexOf(v);
+        if (had >= 0) list.splice(had, 1);
+        v.towed = false;
+        dry();
+      },
+      tow(s, speed = 0, len = guest.len) {
+        v.towed = s !== null;
+        v.len = s === null ? guest.len : len;
+        if (s === null) return;
+        v.s = onRoute(s);
+        v.v = speed;
+        dry();
+      },
+    });
+  }
 
   update(0, 0, 0, 0);
   // The vehicles were spread along their own routes, which takes no account of a lane that two

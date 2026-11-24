@@ -12,6 +12,7 @@ import type * as THREE from 'three';
 import type { GeoBuilder } from './geo';
 import type { Hump, Seg } from './paths';
 import type { SignDef, Signs } from './signs';
+import type { TrickDrive } from './tricks';
 import type { TileLook, TileMaterials } from './look/materials';
 
 export interface Rect { x0: number; z0: number; x1: number; z1: number }
@@ -89,6 +90,57 @@ export interface ParkedSpot {
 /** A place where a hero may stand on show. It is empty until a hero is given it. */
 export interface HeroSpot extends ParkedSpot { id: string }
 
+/** What a tile moves its guest on and off its road with. The engine makes it, once the tile's traffic is there. */
+export interface GuestRoad {
+  /** How long its route is, all the way round. */
+  readonly length: number;
+  /** The place so far along its route. */
+  at(s: number, out: THREE.Vector3): THREE.Vector3;
+  /** How far along its route the place nearest to (x, z) is. */
+  near(x: number, z: number): number;
+  /** Whether it has a place in the traffic now; how far along its route that is, and how fast it goes. */
+  readonly on: boolean;
+  readonly s: number;
+  readonly speed: number;
+  /** From a place on its route: how far it is to the tail of whoever comes next, and back to the nose of whoever follows, and how fast each of them goes. */
+  room(s: number): { ahead: number; aheadSpeed: number; behind: number; behindSpeed: number };
+  /** Gives it a place in the traffic, going so fast. The tile sees to it that there is room. */
+  join(s: number, speed: number): void;
+  /** Takes it out of the traffic. */
+  leave(): void;
+  /**
+   * The tile moves it: it keeps the place in the traffic that this gives it, so
+   * that whoever follows it waits, but the engine neither drives it nor says
+   * where it is. With null the engine drives it on from the place it has. For a
+   * guest that turns off its road, or comes onto it from the side. Its place is
+   * as long as it is unless `len` says otherwise: one that comes in from the side
+   * can begin with a short one, which the next to come by stops for, and let it
+   * grow as it comes in.
+   */
+  tow(s: number | null, speed?: number, len?: number): void;
+}
+
+/**
+ * A vehicle that is a tile's own and one of a kind: a machine of its show, out
+ * among the traffic. The engine drives it, as it drives everything else: it
+ * slows for bends and keeps its distance, and all the traffic keeps its
+ * distance from it. The tile draws it, shadow, lamps and all.
+ */
+export interface Guest {
+  /** The route it drives. */
+  route: string;
+  /** How long and how wide it is, and how far apart the two places are that hold it to the road. */
+  len: number;
+  wid: number;
+  wb: number;
+  /** How fast it wants to go and how hard it pulls to get there, within what the bends and whoever is ahead of it allow. It goes as plain traffic does if this is left out. */
+  drive?(d: TrickDrive): { speed: number; accel?: number };
+  /** Called on every frame that the engine drives it: where it is, which way it points and which way is up (all three are the engine's own: copy them), and how fast it goes. */
+  place(pos: THREE.Vector3, fwd: THREE.Vector3, up: THREE.Vector3, speed: number): void;
+  /** Called once, when its road is there. It is off the road until it joins it. */
+  start(road: GuestRoad): void;
+}
+
 /** What a tile hands back once it has built everything that stands still. */
 export interface TileParts {
   routes: Route[];
@@ -96,6 +148,8 @@ export interface TileParts {
   heroSpots: HeroSpot[];
   /** Kinds of traffic that are the tile's own, which its routes and parked spots ask for by name. */
   kinds?: TrafficKind[];
+  /** Vehicles of the tile's own, one of a kind, that drive among the traffic. */
+  guests?: Guest[];
 }
 
 /**
