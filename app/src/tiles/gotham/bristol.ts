@@ -1311,6 +1311,14 @@ function oldTunnel(b: GeoBuilder): void {
     solid(b, -half - 0.25, top, 0.0, half + 0.25, top + 0.4, 0.95, STONE_TRIM, 'NESWTB');
     // the keystone, and the old date-stone's blank panel over it
     solid(b, -0.25, spring + half - 0.15, 0.8, 0.25, spring + half + 0.45, 0.9, STONE_TRIM, 'NESWTB');
+    // The tunnel's own side wall, along the road: the spur's rock is drawn in cells of 2, so that it ends a unit short of
+    // the spur in the plan, and what drove in showed a wheel and its flank beside the rock. Its coping runs on from the
+    // portal's.
+    const rock = CLIFF + 4 - zc, road = SPUR.z1 - zc, back = SPUR.x0 - SPUR.x1;
+    solid(b, rock - 0.02, 0, back, road, top, 0, STONE_DARK, 'NESWT');
+    solid(b, half + 0.02, 0, 0, road, top, 0.1, STONE_DARK, 'NESWT');
+    solid(b, rock - 0.02, top, back - 0.08, road + 0.08, top + 0.4, 0, STONE_TRIM, 'NESWTB');
+    for (const lz of [-0.35, (back - 0.35) / 2, back + 0.35]) solid(b, road, 0, lz - 0.3, road + 0.06, top - 0.35, lz + 0.3, STONE, 'NESWT');
   });
 }
 

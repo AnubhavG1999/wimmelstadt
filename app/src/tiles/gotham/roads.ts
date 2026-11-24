@@ -343,10 +343,10 @@ export const SPANS: Record<string, { a: P2; b: P2; y: number; half: number }> = 
 // The elevated railway
 // ---------------------------------------------------------------------------
 
-/** How far a place is from the middle of the nearest lane on the ground. */
-function toLane(x: number, z: number): number {
+/** How far a place is from the middle of the nearest lane on the ground, or of the nearest lane lower than `below`. */
+function toLane(x: number, z: number, below = 3): number {
   let d = Infinity;
-  for (const line of Object.values(LANES)) for (const p of line) if (p[1] < 3) d = Math.min(d, Math.hypot(p[0] - x, p[2] - z));
+  for (const line of Object.values(LANES)) for (const p of line) if (p[1] < below) d = Math.min(d, Math.hypot(p[0] - x, p[2] - z));
   return d;
 }
 
@@ -374,7 +374,10 @@ function buildEl(k: Build): void {
     if (RING.some((c) => Math.hypot(c[0] - x, c[1] - z) < 11)) return null;
     if (x > 68.2 && z < KANE_ST.rampTop && z > CIRCUIT.riverStreet + 0.6) return null;
     if (Math.abs(x - EL.kane) < 0.4 && z > KANE_ST.rampTop && z < EL.harbour - 8) return toLane(x - 1.8, z) > 2.1 ? { arm: 1.8 } : null;
-    return toLane(x, z) < 2.1 ? null : 'T';
+    // where the line swings into Harbour Road the lane under it turns round the column's foot, and wants more room on the inside
+    if (x < EL.kane - 2 && x > EL.kane - 5 && Math.abs(z - EL.harbour) < 3 && toLane(x, z) < 2.9) return null;
+    // a column passes every lane under the rails, on the ground or on a terrace: one at River Street's west end stood in a lane
+    return toLane(x, z, EL.y - 2) < 2.1 ? null : 'T';
   };
   trestle(k, loop, { every: 8, bent, color: 0x3d4247 });
   track(k, loop);
