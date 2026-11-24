@@ -33,8 +33,8 @@ export const gotham: TileDef = {
       console.error("Gotham: the lid over the Batcave's lift failed.", e);
     }
     if (import.meta.env.DEV) (window as unknown as { gothamHatch: unknown }).gothamHatch = hatch;
-    if (!(import.meta.env.DEV && new URLSearchParams(location.search).get('gotham') === 'still')) buildShow(k, hatch);
-    return parts;
+    const show = import.meta.env.DEV && new URLSearchParams(location.search).get('gotham') === 'still' ? null : buildShow(k, hatch);
+    return { ...parts, guests: show?.guests ?? [] };
   },
 };
 

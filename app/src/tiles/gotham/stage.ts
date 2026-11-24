@@ -12,6 +12,7 @@ import type { Beasts } from './beasts';
 import { fly, glide, idle, leap, run, swing, waddle, walk, type Pose } from './figures';
 import type { Machines } from './machines';
 import type { Place } from './models';
+import type { Patrol } from './patrol';
 import type { Solid } from './solid';
 
 export const TAU = Math.PI * 2;
@@ -333,6 +334,8 @@ export interface World {
   night(): number;
   /** The lid over the Batcave's lift, in the Manor's pool garden, and the lift under it: null if it could not be built. */
   hatch: Hatch | null;
+  /** The Batmobile, which drives among the traffic whenever no story has it: null if it could not be built. */
+  patrol: Patrol | null;
 }
 
 export interface StoryDef {
@@ -349,6 +352,25 @@ export interface StoryDef {
   body: number;
   /** Whether it may begin now. */
   may?(W: World): boolean;
+  /**
+   * For a story that waits for something to come by, such as the Batmobile. It is never chosen by its turn: it begins as
+   * soon as this says that its moment is here, whatever else plays. While `soon` says that the moment is coming, its cast
+   * and its stages, and those of the stories that go on from it, are given to no other.
+   */
+  now?(W: World): boolean;
+  soon?(W: World): boolean;
+  /** Called when it is chosen, before its cast set out. */
+  begin?(): void;
+  /** Whether its body may begin, once its cast are at their marks: they wait there until it may. And how they are while they wait, for how long they have. */
+  ready?(W: World): boolean;
+  wait?(t: number, P: Putter): void;
+  /**
+   * The story that goes on from this one: it begins when this one's body has gone on for `at` seconds, its own cast being
+   * at their marks by then, and takes over whoever and whatever the two have in common. One that `follows` never plays
+   * unless another goes on into it.
+   */
+  then?: { id: string; at: number };
+  follows?: boolean;
   /** Poses its cast at body time tb. A figure it leaves alone holds what it was last given. */
   play(tb: number, P: Putter): void;
   /** Moves what it moves besides its figures at body time tb. If `live`, it may also do what can only be done once, through `once`. */

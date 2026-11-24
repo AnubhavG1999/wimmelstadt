@@ -23,6 +23,7 @@ import {
   E, N, S, TAU, TO_VIEW, W as WEST, at, beside, clamp, ease, hidden, lerp, lineLeg, span, still, toward, turnTo, walkLeg, RUN,
   type Leg, type Rest, type Spot, type State, type World,
 } from './stage';
+import { AXLES, MANOR_LANE, STOP_X, TURN_X } from './patrol';
 import type { Book } from './stories';
 
 // ---------------------------------------------------------------------------
@@ -491,6 +492,13 @@ export function west(k: Build, W: World, book: Book): void {
   // wide: the Batmobile comes out through it with its lamps on, over the ford's sill, round onto the service lane and
   // east under the cliff into the old tunnel's mouth. The fall closes, and Alfred raises his arm and lowers it.
   //
+  // The Batmobile is on patrol among the traffic until then (patrol.ts), and comes home for them, which is the
+  // collector's too: "when the story needs to start the batmobile comes to wayne manor and enters the waterfall, batman
+  // gets in then they both leave". The story waits for it to come by, and calls it. Batman and Robin stand on the walk
+  // and look out for it; it turns off the river road straight in through the fall, the fall closes, and they dive in
+  // after it. From the old tunnel it goes on to the docks: the chase (stories-east.ts) goes on from this story, and the
+  // way home, below, from the chase.
+  //
   // The car comes through the fall at a creep with its lamps on, its tail through the rolled-up door at the grotto's
   // back, sweeps round onto the service lane and stands still for a beat while it shows its party trick; then it
   // launches east with both jets burning, from standing to fast at a constant push, straight into the old tunnel, and
@@ -528,7 +536,8 @@ export function west(k: Build, W: World, book: Book): void {
     // Robin's line from the Elliot Tower would clip a spire of the Crown on its way to the walk by the porch, so he lands
     // further west on the walk, by the west pavilion, and runs along it to his place
     const RM = spot(BATMOBILE.x - 14, -86.2, E, terraceY + 1), robRun = walkLeg(RM, BL, RUN);
-    const T_BAT = 1.0, T_ROB = 0.2 + robRun.dur + 0.1, XB = BATMOBILE.x - 0.6, XR = BATMOBILE.x + 0.6;
+    // everything below begins once the car is in and the fall has closed behind it, PRO after the body does
+    const PRO = 5.6, T_BAT = PRO + 1.0, T_RUN = PRO + 0.2, T_ROB = T_RUN + robRun.dur + 0.1, XB = BATMOBILE.x - 0.6, XR = BATMOBILE.x + 0.6;
 
     // ---- the car's way, fitted to the car as it measures in the collector's renders, 5.4 long and 3.84 across, its
     // widest part the wing at its tail (OUTLINE, x forward from its middle and the half-width there), with 0.1 to spare
@@ -592,7 +601,7 @@ export function west(k: Build, W: World, book: Book): void {
     // ---- how it goes: out at a creep (up to CREEP over a second, and down to standing over the last 1.4 of the
     // sweep), still for a beat while it shows its party trick (PARTY), and then a launch at a constant push of PUSH:
     // its way goes with the square of the time
-    const T_PART = 7, T_OUT = 8.5, CREEP = 2.2, PUSH = 24, PARTY = 1.2, BEAT = 1.6;
+    const T_PART = PRO + 7, T_OUT = PRO + 8.5, CREEP = 2.2, PUSH = 24, PARTY = 1.2, BEAT = 1.6;
     const S_GONE = (() => { let s = S_STOP; while (s < B.len && B.at(s)[0] + NOSE < OLD_TUNNEL.x + 6.0) s += 0.05; return s; })();
     const UP = 1.0, DOWN = 1.4, sUp = (CREEP * UP) / 2, sDown = (CREEP * DOWN) / 2, cruise = Math.max(0, S_STOP - sUp - sDown) / CREEP;
     const T_STOP = T_OUT + UP + cruise + DOWN, T_LAUNCH = T_STOP + BEAT, T_GONE = T_LAUNCH + Math.sqrt((2 * (S_GONE - S_STOP)) / PUSH);
@@ -635,12 +644,54 @@ export function west(k: Build, W: World, book: Book): void {
       const q = carAt(t), c = Math.cos(q.h), sn = Math.sin(q.h);
       if (Math.min(...[-WID / 2, WID / 2].map((w) => q.z - sn * NOSE + c * w)) > -90.6) { T_DOOR = t; break; }
     }
-    const door = (tb: number): number => ease(span(tb, T_PART - 1.5, T_PART)) * (1 - ease(span(tb, T_DOOR + 0.3, T_DOOR + 2)));
+    // ---- how it comes home: off the river road's lane in one right-hand sweep, straight in through the parted fall and
+    // the rolled-up door at the grotto's back, its wing flat. It is held to this way by its two axles, as the engine
+    // holds it to its lane, so that it leaves the lane without a jolt. (Swept through all that stands there: nothing of it
+    // comes nearer than 0.4 to anything.)
+    const IN_R = 6, IN_FROM = TURN_X + 10, IN_PTS: [number, number][] = [];
+    for (let x = IN_FROM; x > BATMOBILE.x + IN_R; x -= STEP) IN_PTS.push([x, MANOR_LANE]);
+    for (let i = 0; i <= 60; i++) { const a = (Math.PI / 2) * (i / 60); IN_PTS.push([BATMOBILE.x + IN_R - Math.sin(a) * IN_R, MANOR_LANE - IN_R + Math.cos(a) * IN_R]); }
+    for (let z = MANOR_LANE - IN_R - STEP; z > -102; z -= STEP) IN_PTS.push([BATMOBILE.x, z]);
+    const IN = pathOf(IN_PTS), V_IN = 5;
+    /** How far along that way its middle is when its front wheels come to the sweep, when it is off the road, when its tail is through the fall, and when it is in the hill. */
+    const D_SWEEP = IN_FROM - (BATMOBILE.x + IN_R) - AXLES / 2, D_SWEPT = IN_FROM - (BATMOBILE.x + IN_R) + (Math.PI / 2) * IN_R;
+    const D_OFF = D_SWEPT, D_FALL = D_SWEPT + (MANOR_LANE - IN_R) - (curtainZ - 0.5 - NOSE), D_HILL = D_SWEPT + (MANOR_LANE - IN_R) + 95;
+    /** Where along it the story took it, and how fast it was going. */
+    let come = { d: 10, v: 6 };
+    const timeTo = (d: number): number => {
+      const before = Math.max(0, D_SWEEP - come.d), t1 = (2 * before) / (come.v + V_IN);
+      return t1 + Math.max(0, d - Math.max(D_SWEEP, come.d)) / V_IN;
+    };
+    /** How it stands on that way with its middle so far along it. The ford's sill is 0.42 high: the front wheels come up onto it as they reach it, and the rear ones a little before they do, so that its belly clears the edge. */
+    const inStand = (d: number): Pose3 => {
+      const f = IN.at(d + AXLES / 2), b = IN.at(d - AXLES / 2), up = (z: number, z0: number, z1: number): number => lerp(SHOW_LANES.service.y, BATMOBILE.y, ease(span(-z, z0, z1)));
+      const yF = up(f[1], 82.6, 84.2), yR = up(b[1], 81.4, 83.0);
+      return { x: (f[0] + b[0]) / 2, y: (yF + yR) / 2, z: (f[1] + b[1]) / 2, h: Math.atan2(f[1] - b[1], f[0] - b[0]), pitch: Math.atan2(yF - yR, AXLES) };
+    };
+    const homeward = (tb: number): Pose3 & { v: number; d: number; shown: boolean } => {
+      const before = Math.max(0, D_SWEEP - come.d), t1 = (2 * before) / (come.v + V_IN);
+      const a = t1 > 0 ? (V_IN - come.v) / t1 : 0, v = tb < t1 ? come.v + a * tb : V_IN;
+      const d = tb < t1 ? come.d + come.v * tb + 0.5 * a * tb * tb : Math.max(D_SWEEP, come.d) + V_IN * (tb - t1);
+      return { ...inStand(d), v, d, shown: d < D_HILL };
+    };
+    const door = (tb: number): number => Math.max(
+      ease(span(tb, timeTo(D_FALL) - 2.2, timeTo(D_FALL) - 1.0)) * (1 - ease(span(tb, timeTo(D_HILL) - 0.2, timeTo(D_HILL) + 1.2))),
+      ease(span(tb, T_PART - 1.5, T_PART)) * (1 - ease(span(tb, T_DOOR + 0.3, T_DOOR + 2))));
     const BODY = Math.max(T_GONE + 1.5, T_CLEAR + 6.5);
     const part = (tb: number): number => {
       const each = (t: number): number => 0.42 * Math.sin(Math.PI * span(tb, t - 0.6, t + 0.5));
-      return Math.max(each(T_BAT + DIVE - 0.15), each(T_ROB + DIVE - 0.15), ease(span(tb, T_PART, T_OUT)) * (1 - ease(span(tb, T_CLEAR, T_CLEAR + 2))));
+      const inFall = timeTo(D_FALL);
+      return Math.max(
+        ease(span(tb, inFall - 3.4, inFall - 2.0)) * (1 - ease(span(tb, inFall, inFall + 1.3))),
+        each(T_BAT + DIVE - 0.15), each(T_ROB + DIVE - 0.15), ease(span(tb, T_PART, T_OUT)) * (1 - ease(span(tb, T_CLEAR, T_CLEAR + 2))));
     };
+    /** How long Batman and Robin take to the walk from their posts; when the two were last out; and the least time between. */
+    let needed = -1, lastOut = -1e9;
+    const need = (): number => {
+      if (needed < 0) needed = Math.max(...([['batman', RL], ['robin', RM]] as const).map(([id, m]) => { const p = W.posts[id]; return p ? lineLeg(W.solid, p, m).dur : 0; }));
+      return needed;
+    };
+    const EVERY = 210, due = (): boolean => now - lastOut > EVERY;
     let lastTb = 0;
     if (import.meta.env.DEV) {
       devChecks.batcave = () => {
@@ -674,56 +725,162 @@ export function west(k: Build, W: World, book: Book): void {
         // with its fins up it is no wider than its tyres at any height, and its fins' tips are 2.5 over the road: that
         // is how it passes the old tunnel's portal, which is 4.1 wide, where its flat wing is 4.22
         const fins: Shape = [{ pts: low, ys: [0.1, 0.6, 1.0, 1.45, 2.0, 2.5].map((y) => y * BIG) }];
+        // on its way in, its wing flat, from the lane to where the fall closes behind it
+        const inward: Pose3[] = [];
+        for (let d = 4; d < D_FALL; d += 0.25) inward.push(inStand(d));
         // what is through the door at the grotto's back, in the hill's passage, and inside the old tunnel's portal, is
         // inside the hill and not seen (the car is shown from the moment its nose reaches the curtain, as the plan has it)
         const hill = (x: number, z: number): boolean => (z < -91 && Math.abs(x - BATMOBILE.x) < 2.8) || (x > OLD_TUNNEL.x + 0.4 && Math.abs(z - OLD_TUNNEL.z) < 2.15);
-        return `${touching(flat, body, hill)}, and with its fins up from the launch it ${touching(finned, fins, hill)} (${LEN} by ${WID}); its southmost at z ${south.toFixed(2)} at ${southT.toFixed(2)} s, its northmost at z ${north.toFixed(2)}; at the mouth's plate from x ${mx0.toFixed(2)} to ${mx1.toFixed(2)}; out at ${T_OUT} s, still at ${T_STOP.toFixed(1)} s, launched at ${T_LAUNCH.toFixed(1)} s, the door down from ${(T_DOOR + 0.3).toFixed(1)} s, the fall shut at ${(T_CLEAR + 2).toFixed(1)} s, gone at ${T_GONE.toFixed(1)} s at ${(PUSH * (T_GONE - T_LAUNCH)).toFixed(0)} a second`;
+        return `coming in it ${touching(inward, body, hill)}; going out it ${touching(flat, body, hill)}, and with its fins up from the launch it ${touching(finned, fins, hill)} (${LEN} by ${WID}); its southmost at z ${south.toFixed(2)} at ${southT.toFixed(2)} s, its northmost at z ${north.toFixed(2)}; at the mouth's plate from x ${mx0.toFixed(2)} to ${mx1.toFixed(2)}; out at ${T_OUT} s, still at ${T_STOP.toFixed(1)} s, launched at ${T_LAUNCH.toFixed(1)} s, the door down from ${(T_DOOR + 0.3).toFixed(1)} s, the fall shut at ${(T_CLEAR + 2).toFixed(1)} s, gone at ${T_GONE.toFixed(1)} s at ${(PUSH * (T_GONE - T_LAUNCH)).toFixed(0)} a second`;
       };
     }
     book.stories.push({
-      id: 'batcave', name: 'Out of the Batcave', cast: ['batman', 'robin', 'alfred'], holds: ['grotto', 'batmobile', 'terrace'], weight: 1,
+      id: 'batcave', name: 'Out of the Batcave', cast: ['batman', 'robin', 'alfred'], holds: ['grotto', 'batmobile', 'terrace', 'service'], weight: 1,
       // Robin comes from the Elliot Tower in the west, Batman from Wayne Tower: each to the side his line reaches soonest
       marks: { batman: RL, robin: RM, alfred: 'post' }, body: BODY,
+      // It begins when the car, on its way round the city, has about as long to go to the Manor as Batman has; the car is
+      // called, and comes straight home. Before that nobody who is wanted in this or at the docks is called away.
+      soon: () => due() && (W.patrol?.toTurn() ?? Infinity) < need() * 9 + 720,
+      now: () => { const far = W.patrol?.toTurn() ?? Infinity; return due() && far > need() * 9 && far < need() * 9 + 70; },
+      begin: () => W.patrol?.call(true),
+      ready: () => W.patrol?.there() ?? true,
+      wait(t, P) {
+        // on the walk and at the house's door, looking out for the car
+        P.put('batman', still(P.from('batman'), { head: 0.45 * Math.sin(t * 0.6), nod: 0.15 }, glowB()));
+        P.put('robin', still(P.from('robin'), { head: -0.5 * Math.sin(t * 0.5 + 0.8), nod: 0.15 }, glowB()));
+        P.put('alfred', still(P.from('alfred'), { armL: -0.35, armR: -0.35, spreadL: -0.1, spreadR: -0.1, elbowL: 0.9, elbowR: 0.9, nod: 0.15, head: -0.5 * ease(t / 1.5) }));
+      },
+      then: { id: 'chase', at: T_GONE + 0.5 },
       play(tb, P) {
         // the two over the balustrade and in through the fall, and hidden from then on: the car's canopy is dark glass,
         // and nobody is seen in it
         const ride = (id: string, m: Spot, xe: number, t0: number): void => P.put(id, dive(m, xe, t0, tb));
         ride('batman', P.from('batman'), XR, T_BAT);
-        if (tb < 0.2) P.put('robin', still(P.from('robin'), {}, glowB()));
-        else if (tb < 0.2 + robRun.dur) P.put('robin', { ...robRun.at(tb - 0.2), ...glowB() });
+        if (tb < T_RUN) P.put('robin', still(P.from('robin'), { head: 0.4 * Math.sin(tb * 0.8), nod: 0.2 * ease(tb) }, glowB()));
+        else if (tb < T_RUN + robRun.dur) P.put('robin', { ...robRun.at(tb - T_RUN), ...glowB() });
         else ride('robin', BL, XB, T_ROB);
-        // Alfred looks over the balustrade after each, watches the car away east, and raises his arm when the fall has closed
-        const a = P.from('alfred');
-        const over = Math.max(Math.sin(Math.PI * span(tb, T_BAT + 0.5, T_BAT + DIVE + 1.2)), Math.sin(Math.PI * span(tb, T_ROB + 0.5, T_ROB + DIVE + 1.2)));
+        // Alfred looks down as the car comes in under him, over the balustrade after each of the two, watches the car away
+        // east, and raises his arm when the fall has closed
+        const a = P.from('alfred'), came = timeTo(D_FALL);
+        const over = Math.max(Math.sin(Math.PI * span(tb, came - 3, came + 0.8)), Math.sin(Math.PI * span(tb, T_BAT + 0.5, T_BAT + DIVE + 1.2)), Math.sin(Math.PI * span(tb, T_ROB + 0.5, T_ROB + DIVE + 1.2)));
         // (Batman to the east of the porch, his left; Robin to the west, his right)
-        const look = tb < T_ROB + 0.9 ? -0.75 * ease(span(tb, T_BAT, T_BAT + 0.6)) : tb < T_OUT ? lerp(-0.75, 0.7, ease(span(tb, T_ROB + 0.9, T_ROB + 1.6))) * (1 - ease(span(tb, T_ROB + DIVE + 1.2, T_ROB + DIVE + 2.2))) : -0.75 * ease(span(tb, T_OUT + 1.5, T_OUT + 4));
+        const look = tb < PRO ? -0.5 * (1 - ease(span(tb, 0.5, came - 1))) : tb < T_ROB + 0.9 ? -0.75 * ease(span(tb, T_BAT, T_BAT + 0.6)) : tb < T_OUT ? lerp(-0.75, 0.7, ease(span(tb, T_ROB + 0.9, T_ROB + 1.6))) * (1 - ease(span(tb, T_ROB + DIVE + 1.2, T_ROB + DIVE + 2.2))) : -0.75 * ease(span(tb, T_OUT + 1.5, T_OUT + 4));
         const arm = ease(span(tb, T_CLEAR + 2.2, T_CLEAR + 3.2)) * (1 - ease(span(tb, T_CLEAR + 4.6, T_CLEAR + 5.8)));
         P.put('alfred', still(a, { ...blend({ armL: -0.35, armR: -0.35, spreadL: -0.1, spreadR: -0.1, elbowL: 0.9, elbowR: 0.9 }, { armR: 2.7, spreadR: 0.3, elbowR: 0.25, armL: -0.35, spreadL: -0.1, elbowL: 0.9 }, arm), nod: 0.15 + 0.5 * over, head: look }));
       },
-      props(tb, live) {
+      props(tb, live, once) {
         const dt = clamp(tb - lastTb, 0, 0.1);
         lastTb = tb;
-        const c = carAt(tb);
-        if (car) {
-          car.at(c.x, c.y, c.z, c.h, c.pitch, 0);
-          car.shown(c.shown);
-          car.lights(c.shown ? 1 : 0);
-          car.trick('canopy', 0);
-          // its party trick while it stands on the lane, kept while it goes; and both jets from the instant it launches
-          car.trick('party', c.shown ? ease(span(tb, T_STOP, T_STOP + PARTY)) : 0);
-          car.trick('jet', tb >= T_LAUNCH && c.shown ? 1 : 0);
-          if (live && c.shown) car.run(c.v, dt);
+        // it is the story's from here on, from wherever along the lane it had come to
+        once('take', () => {
+          lastOut = now;
+          const at0 = W.patrol?.take('batcave');
+          come = at0 ? { d: IN_FROM - at0.x, v: at0.speed } : { d: IN_FROM - TURN_X, v: 6 };
+        });
+        if (car && (W.patrol?.has('batcave') ?? true)) {
+          if (tb < T_PART - 1.5) {
+            const q = homeward(tb);
+            car.at(q.x, q.y, q.z, q.h, q.pitch ?? 0, 0);
+            car.shown(q.shown);
+            car.lights(q.shown ? 1 : 0);
+            for (const t of ['canopy', 'party', 'jet']) car.trick(t, 0);
+            if (live && q.shown) car.run(q.v, dt);
+            // whoever follows it on the road waits until its tail is off the lane
+            if (q.d < D_OFF) W.patrol?.hold(Math.max(q.x, BATMOBILE.x), q.v);
+            else once('off', () => W.patrol?.off());
+          } else {
+            const c = carAt(tb);
+            car.at(c.x, c.y, c.z, c.h, c.pitch, 0);
+            car.shown(c.shown);
+            car.lights(c.shown ? 1 : 0);
+            car.trick('canopy', 0);
+            // its party trick while it stands on the lane, kept while it goes; and both jets from the instant it launches
+            car.trick('party', c.shown ? ease(span(tb, T_STOP, T_STOP + PARTY)) : 0);
+            car.trick('jet', tb >= T_LAUNCH && c.shown ? 1 : 0);
+            if (live && c.shown) car.run(c.v, dt);
+          }
         }
         W.air?.waterfall(part(tb));
         W.hatch?.door?.(door(tb));
         // the bats pour out of the cleft and away into the night
         if (bats) {
-          const u = span(tb, 0, 11), n = Math.round(40 * ease(span(tb, 0, 2)) * (1 - span(tb, 9, 12)));
+          const tc = tb - PRO, u = span(tc, 0, 11), n = Math.round(40 * ease(span(tc, 0, 2)) * (1 - span(tc, 9, 12)));
           bats.shown(n > 0);
           if (n > 0) bats.set({ x: CREVICE.x + 12 * u, y: CREVICE.y + 2 + 18 * u, z: CREVICE.z + 14 * u, spread: 2 + 9 * u, tall: 1.5 + 4 * u, n, swirl: 1.4, heading: Math.atan2(14, 12), stream: 0.6 });
         }
       },
-      end() { car?.shown(false); car?.lights(0); car?.trick('canopy', 0); car?.trick('party', 0); car?.trick('jet', 0); W.air?.waterfall(0); W.hatch?.door?.(0); bats?.shown(false); lastTb = 0; },
+      end() {
+        W.patrol?.call(false);
+        // unless the chase has it by now
+        if (W.patrol?.has('batcave') ?? true) {
+          for (const t of ['canopy', 'party', 'jet']) car?.trick(t, 0);
+          car?.shown(false);
+          car?.lights(0);
+          W.patrol?.giveBack('batcave', true);
+        }
+        W.air?.waterfall(0); W.hatch?.door?.(0); bats?.shown(false); lastTb = 0;
+      },
+    });
+
+    // ---- home again: from the docks the car comes back through the tunnel under the river, out of the old tunnel's
+    // mouth with its wing still folded up, and rolls to a stand under the cliff. Its lid lifts, Batman and Robin stand up
+    // in it, and each is off on his line; the lid comes down, and the car pulls out into the traffic and is on patrol.
+    // Batman's line takes him straight to his gargoyle. Robin's would cross Wayne Tower's spire, so Robin comes down on a
+    // row house's roof by the park on the way.
+    const T_MOUTH = 2.4, ROLL_T = 3.4, T_STAND = T_MOUTH + ROLL_T, T_LID = T_STAND + 0.3, T_UP_B = T_LID + 0.45, T_UP_R = T_LID + 0.95, T_AWAY = T_UP_R + 1.5;
+    const X_MOUTH = OLD_TUNNEL.x + 3.45, LANE_Y = SHOW_LANES.service.y;
+    const rowHouse = lotOf('row-2'), ROW_ROOF = spot(rowHouse.x0 + 2.2, rowHouse.z0 + 2, S);
+    const riderAt = (x: number, i: number): V3 => seatOn(car, x, LANE_Y, OLD_TUNNEL.z, WEST, 0, i, i === 0 ? [1.1, 0.45, 0] : [0.2, 0.45, 0]);
+    const from = (i: number): Spot => { const s = riderAt(STOP_X, i); return at(s[0], s[1], s[2], WEST); };
+    const batHome = lineLeg(W.solid, from(0), PERCH), robinRoof = lineLeg(W.solid, from(1), ROW_ROOF), robinHome = lineLeg(W.solid, ROW_ROOF, WATCH_ELLIOT);
+    const T_ROBIN = T_AWAY + 0.8, T_ROOF = T_ROBIN + robinRoof.dur, T_ON = T_ROOF + 0.9, T_HOME = Math.max(T_AWAY + batHome.dur, T_ON + robinHome.dur);
+    const from0: V3[] = [riderAt(STOP_X, 0), riderAt(STOP_X, 1)];
+    const rolling = (tb: number): { x: number; v: number; shown: boolean } => {
+      const u = span(tb, T_MOUTH, T_STAND);
+      return { x: lerp(X_MOUTH, STOP_X, 1 - (1 - u) ** 2), v: u > 0 && u < 1 ? (2 * (X_MOUTH - STOP_X) * (1 - u)) / ROLL_T : 0, shown: tb >= T_MOUTH };
+    };
+    book.stories.push({
+      id: 'home', name: 'the Batmobile comes home', cast: ['batman', 'robin'], holds: ['batmobile', 'service'], weight: 1,
+      marks: { batman: 'post', robin: 'post' }, body: T_HOME + 0.2, follows: true,
+      play(tb, P) {
+        const q = rolling(tb);
+        // up out of the seat, looking about, an arm up with the line's gun in it, and away
+        const rider = (id: string, i: number, t0: number, t1: number): void => {
+          const s = W.patrol && !W.patrol.has('home') ? from0[i] : riderAt(q.x, i), up = ease(span(tb, t0, t0 + 0.4)), there = at(s[0], s[1] - 1.5 * (1 - up), s[2], WEST);
+          P.put(id, tb < t0 ? hidden(there) : still(there, { ...blend({ armL: 0.25, armR: 0.25 }, { armR: 2.6, elbowR: 0.2, spreadR: 0.2, armL: 0.25 }, ease(span(tb, t1 - 0.5, t1))), head: -0.7 * ease(span(tb, t0 + 0.4, t1 - 0.3)) }, glowB({ aloft: true, close: true, cape: 0.3 })));
+        };
+        if (tb < T_AWAY) rider('batman', 0, T_UP_B, T_AWAY);
+        else if (tb < T_AWAY + batHome.dur) P.put('batman', { ...batHome.at(tb - T_AWAY), ...glowB() });
+        else P.put('batman', still(PERCH, perch(0), glowB({ cape: 0.1 })));
+        if (tb < T_ROBIN) rider('robin', 1, T_UP_R, T_ROBIN);
+        else if (tb < T_ROOF) P.put('robin', { ...robinRoof.at(tb - T_ROBIN), ...glowB() });
+        else if (tb < T_ON) P.put('robin', still(ROW_ROOF, perch(0), glowB({ cape: 0.1 })));
+        else if (tb < T_ON + robinHome.dur) P.put('robin', { ...robinHome.at(tb - T_ON), ...glowB() });
+        else P.put('robin', still(WATCH_ELLIOT, perch(0), glowB({ hold: 1 })));
+      },
+      props(tb, live, once) {
+        const dt = clamp(tb - lastTb, 0, 0.1);
+        lastTb = tb;
+        once('take', () => W.patrol?.take('home'));
+        if (car && (W.patrol?.has('home') ?? true)) {
+          const q = rolling(tb);
+          car.at(q.x, LANE_Y, OLD_TUNNEL.z, WEST);
+          car.shown(q.shown);
+          car.lights(1);
+          car.trick('party', 0.46);
+          car.trick('canopy', ease(span(tb, T_LID, T_LID + 0.6)));
+          if (live && q.shown) car.run(q.v, dt);
+          if (tb > T_ROBIN + 0.5) once('back', () => W.patrol?.giveBack('home'));
+        }
+      },
+      end() {
+        lastTb = 0;
+        if (W.patrol?.has('home') ?? true) {
+          for (const t of ['canopy', 'party']) car?.trick(t, 0);
+          car?.shown(false);
+          W.patrol?.giveBack('home', true);
+        }
+      },
     });
   }
 

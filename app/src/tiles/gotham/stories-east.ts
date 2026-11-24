@@ -323,7 +323,9 @@ export function east(k: Build, W: World, book: Book): void {
   // cards streaming, the Batmobile comes up out of the dock tunnel behind it, the drawbridge's near leaf goes up, the
   // Jokermobile takes it like a ramp, leaps with its plank out and comes down on the far leaf and the quay; the
   // Batmobile stops at the standing leaf. Over the cut the glove springs at nobody, a puff of smoke, car and Joker are
-  // gone: he is laughing on his catwalk again.
+  // gone: he is laughing on his catwalk again. It goes on from "Out of the Batcave" (stories-west.ts), in which the
+  // Batmobile goes into the old tunnel under the Manor, and comes to the docks a little over three seconds later: the two
+  // are ends of one way under the river. Robin is in the car and stays in it. The way home goes on from this.
   // Nothing of either car passes through a leaf at any moment: the collector asked for that. The west leaf is short
   // (it was one leaf right across, and the car's tail went through its far end as it came down), each wheel is rolled
   // as a circle on the quay and the leaf, the plank comes out only past the leaf's tip, and both cars' drawn meshes
@@ -435,8 +437,9 @@ export function east(k: Build, W: World, book: Book): void {
     const BAT_IN = at(TUNNEL.x + 1.6, 0, LZ, WEST);
     let lastTb = 0;
     book.stories.push({
-      id: 'chase', name: 'the Jokermobile on the docks', cast: ['joker', 'harley', 'batman', 'bane'], holds: ['apron', 'batmobile', 'jokermobile', 'drawbridge'], weight: 1,
-      marks: { joker: at(GARAGE.x, GARAGE.y, GARAGE.z, S), harley: at(GARAGE.x + 1.2, GARAGE.y, GARAGE.z, S), batman: 'post', bane: 'post' }, body: 24.5,
+      id: 'chase', name: 'the Jokermobile on the docks', cast: ['joker', 'harley', 'batman', 'robin', 'bane'], holds: ['apron', 'batmobile', 'jokermobile', 'drawbridge'], weight: 1,
+      marks: { joker: at(GARAGE.x, GARAGE.y, GARAGE.z, S), harley: at(GARAGE.x + 1.2, GARAGE.y, GARAGE.z, S), batman: 'post', robin: 'post', bane: 'post' }, body: 24.5,
+      follows: true, then: { id: 'home', at: 24.2 },
       play(tb, P) {
         const c = jokerCar(tb), b = batCar(tb);
         const s0 = seatOn(jm, c.x, c.y, c.z, c.h, c.pitch, 0, [-0.85, 0.5, -0.55]), s1 = seatOn(jm, c.x, c.y, c.z, c.h, c.pitch, 1, [-0.85, 0.5, 0.55]);
@@ -445,15 +448,17 @@ export function east(k: Build, W: World, book: Book): void {
         P.put('harley', seatShown(s1) && tb < GONE ? still(at(s1[0], s1[1], s1[2], c.h), tb > 5.5 && tb < 7 ? { armL: 2.8, armR: 2.8, spreadL: 0.4, spreadR: 0.4, crouch: 1 } : drive((tb * 0.4 + 0.3) % 1), { aloft: true, close: true }) : hidden(GARAGE));
         // He is in the tunnel already when the body begins, and the car's glass is dark, so he is not seen while it
         // drives. When it has stopped at the leaf its lid lifts, and he stands up in it and points after the Joker.
-        const bs = seatOn(bm, b.x, 0, LZ, E, 0, 0, [1.0, 0.45, 0]);
+        const bs = seatOn(W.patrol?.has('home') ? null : bm, b.x, 0, LZ, E, 0, 0, [1.0, 0.45, 0]);
+        P.put('robin', hidden(TUNNEL));
         P.put('batman', tb > UP0 && tb < UP1 ? still(at(bs[0], bs[1], bs[2], E), tb < UP0 + 3 ? point(span(tb, UP0 + 0.4, UP0 + 3)) : { armL: 0.25, armR: 0.25 }, glowB({ aloft: true, close: true, cape: 0.4 })) : hidden(TUNNEL));
         // Bane on his crates watches it go by
         const bn = P.from('bane'), look = toward(bn.x, bn.z, c.shown ? c.x : b.x, c.shown ? c.z : LZ);
         P.put('bane', still(at(bn.x, bn.y, bn.z, turnTo(bn.h, look, 0.8)), { ...hang(0), nod: 0.2 }, { glow: 0.2 }));
       },
-      props(tb, live) {
+      props(tb, live, once) {
         const dt = clamp(tb - lastTb, 0, 0.1);
         lastTb = tb;
+        once('take', () => W.patrol?.take('chase'));
         const c = jokerCar(tb), b = batCar(tb);
         if (jm) {
           jm.shown(c.shown);
@@ -468,7 +473,7 @@ export function east(k: Build, W: World, book: Book): void {
           jm.trick('glove', ease(span(tb, 8.6, 9.0)) * (1 - ease(span(tb, 10.4, 11.0))));
           if (live && c.shown) jm.run(c.v, dt);
         }
-        if (bm) {
+        if (bm && (W.patrol?.has('chase') ?? true)) {
           bm.shown(b.shown);
           bm.lights(1);
           // Its wing is up in two fins while it is at speed and whenever it passes the tunnel's mouth, which is 4.4 wide
@@ -487,7 +492,7 @@ export function east(k: Build, W: World, book: Book): void {
         shutter?.open(ease(span(tb, 0, J0)) * (1 - ease(span(tb, 2.2, 3.2))));
         W.air?.burst(LANDX, 0.5, LZ, ease(span(tb, 11.6, 12.4)) * (1 - ease(span(tb, 14.5, 16.5))));
       },
-      end() { jm?.shown(false); jm?.trick('cards', 0); jm?.trick('plank', 0); jm?.trick('glove', 0); jm?.lights(0); bm?.shown(false); bm?.lights(0); for (const t of ['party', 'jet', 'brake', 'chutes', 'canopy', 'smoke']) bm?.trick(t, 0); leaf?.lift(0); shutter?.open(0); lastTb = 0; },
+      end() { jm?.shown(false); jm?.trick('cards', 0); jm?.trick('plank', 0); jm?.trick('glove', 0); jm?.lights(0); if (W.patrol?.has('chase') ?? true) { bm?.shown(false); bm?.lights(0); for (const t of ['party', 'jet', 'brake', 'chutes', 'canopy', 'smoke']) bm?.trick(t, 0); W.patrol?.giveBack('chase', true); } leaf?.lift(0); shutter?.open(0); lastTb = 0; },
     });
   }
 

@@ -12,26 +12,32 @@
 // a story last began, the more it is owed. Nobody is hurt: a fight stops at
 // the clash and a chase ends in an escape or a net.
 //
+// The Batmobile drives among the traffic between its stories (patrol.ts). Its
+// three are one: it comes home to the Batcave for Batman and Robin, takes them
+// to the docks, and brings them back. The first waits for it to come by, so it
+// has no turn, and each of the others goes on from the one before.
+//
 // Written by the tile's main session. The figures, the machines, the animals
 // and the air are builders' files; this file sets them going and directs
 // them. Each is set going on its own, so that one that fails does not take the
 // others with it. The stories themselves are in stories.ts, and what they are
 // written with in stage.ts.
 
-import type { Build } from '../../engine/tile';
+import type { Build, Guest } from '../../engine/tile';
 import { buildAir, type Air } from './air';
 import { buildBeasts, type Beasts } from './beasts';
 import { buildCast, type Cast, type Figure, type Look } from './figures';
 import { buildMachines, type Machines } from './machines';
 import type { Place } from './models';
-import { groundAt } from './plan';
+import { buildPatrol } from './patrol';
+import { groundAt, SHOW_LANES, Y } from './plan';
 import { REGIONS } from './regions';
 import { Solid } from './solid';
-import { Lines, Rings, at, atEase, hidden, legBetween, still, S, type Id, type Leg, type Rest, type Spot, type State, type Hatch, type StoryDef, type Way, type World } from './stage';
+import { E, Lines, Rings, at, atEase, hidden, legBetween, still, S, type Id, type Leg, type Putter, type Rest, type Spot, type State, type Hatch, type StoryDef, type Way, type World } from './stage';
 import { buildStories } from './stories';
 import { buildBoats } from './traffic';
 
-export interface Show { air: Air | null; cast: Cast | null; machines: Machines | null; beasts: Beasts | null }
+export interface Show { air: Air | null; cast: Cast | null; machines: Machines | null; beasts: Beasts | null; guests: Guest[] }
 
 /** Sets one part going, and says in the console if it fails. */
 function tried<T>(what: string, fn: () => T): T | null {
@@ -69,7 +75,16 @@ interface Running {
   legsOut: Map<Id, Leg>;
   fromSpot: Map<Id, Spot>;
   done: Set<string>;
+  /** Whether its body has begun; how long its cast have waited at their marks for that; and whether it begins without waiting. */
+  begun: boolean;
+  waited: number;
+  forced: boolean;
+  /** Whether the story that goes on from it has begun, or cannot; and how long that one's cast need to get to their marks. */
+  led: boolean;
+  lead: number;
 }
+/** How far into its body a story is: negative while its cast are on their way or wait. */
+const bodyTime = (r: Running): number => r.t - r.tin - r.waited;
 
 const AWAY: Spot = at(0, -30, 0, S);
 
@@ -93,7 +108,10 @@ export function buildShow(k: Build, hatch: Hatch | null = null): Show {
     air, machines, beasts, lines, glints, rings, ringsEast,
     night: () => night,
     hatch,
+    patrol: null,
   };
+  // the Batmobile drives among the traffic whenever no story has it
+  W.patrol = machines ? tried('the patrol', () => buildPatrol(machines.get('batmobile'), W.place('bristol', 'oldTunnel', at(SHOW_LANES.service.x1 + 0.55, Y.shelf, -82.3, E)), solid)) : null;
 
   const made = tried('the stories', () => buildStories(k, W));
   const defs = made?.stories ?? [];
@@ -124,20 +142,27 @@ export function buildShow(k: Build, hatch: Hatch | null = null): Show {
 
   const running: Running[] = [];
   const lastStart = new Map<string, number>();
-  const holding = new Set<string>();
-  let clock = 0, nextPick = 2, frame = 0, held = false;
+  let clock = 0, nextPick = 2, nextNow = 1, frame = 0, held = false;
 
-  const start = (def: StoryDef): void => {
-    const r: Running = { def, t: 0, tin: 0, tout: 0, legsIn: new Map(), legsOut: new Map(), fromSpot: new Map(), done: new Set() };
+  /** Where one of a story's cast must be when its body begins, and how it gets there. A figure that is away appears at its mark: the story's body shows it when it should. */
+  const wayIn = (def: StoryDef, a: Actor): { to: Spot; leg: Leg } => {
+    const mark = def.marks[a.id], here = at(a.now.x, a.now.y, a.now.z, a.now.h);
+    const to = !mark || mark === 'post' ? (a.post ?? here) : mark;
+    return { to, leg: a.post && a.now.shown ? legBetween(solid, a.way, here, to, true) : { dur: 0, at: () => hidden(to) } };
+  };
+
+  /** Begins a story, by itself or as the one that goes on from another. */
+  const start = (def: StoryDef, from: Running | null = null, forced = false): void => {
+    const r: Running = { def, t: 0, tin: 0, tout: 0, legsIn: new Map(), legsOut: new Map(), fromSpot: new Map(), done: new Set(), begun: false, waited: 0, forced, led: false, lead: -1 };
+    def.begin?.();
     for (const id of def.cast) {
       const a = actors.get(id);
       if (!a) continue;
-      a.busy = def.id;
-      const mark = def.marks[id], here = at(a.now.x, a.now.y, a.now.z, a.now.h);
-      const to = !mark || mark === 'post' ? (a.post ?? here) : mark;
+      const { to, leg } = wayIn(def, a);
       r.fromSpot.set(id, to);
-      // a figure that is away appears at its mark: the story's body shows it when it should
-      const leg = a.post && a.now.shown ? legBetween(solid, a.way, here, to, true) : { dur: 0, at: () => hidden(to) };
+      // whoever the story before still has is taken over when this one's body begins
+      if (from && a.busy === from.def.id) continue;
+      a.busy = def.id;
       r.legsIn.set(id, leg);
       r.tin = Math.max(r.tin, leg.dur);
     }
@@ -154,7 +179,6 @@ export function buildShow(k: Build, hatch: Hatch | null = null): Show {
       r.legsOut.set(id, leg);
       r.tout = Math.max(r.tout, leg.dur);
     }
-    def.holds.forEach((h) => holding.add(h));
     lastStart.set(def.id, clock);
     running.push(r);
   };
@@ -163,27 +187,71 @@ export function buildShow(k: Build, hatch: Hatch | null = null): Show {
     tried(`the end of ${r.def.id}`, () => r.def.end?.());
     for (const id of r.def.cast) {
       const a = actors.get(id);
-      if (!a) continue;
+      // whoever the story that goes on from this one has taken over is not let go
+      if (!a || a.busy !== r.def.id) continue;
       a.busy = null;
       show(a, a.post ? a.rest(clock, a.post) : hidden(AWAY));
     }
-    r.def.holds.forEach((h) => holding.delete(h));
     running.splice(running.indexOf(r), 1);
   };
 
-  const free = (def: StoryDef): boolean => def.cast.every((id) => !actors.get(id)?.busy) && def.holds.every((h) => !holding.has(h)) && (def.may?.(W) ?? true);
+  /** Whether something only one story may have is had by one that plays, other than `but`. */
+  const taken = (h: string, but: Running | null = null): boolean => running.some((r) => r !== but && r.def.holds.includes(h));
+  const plays = (def: StoryDef): boolean => running.some((r) => r.def === def);
+  const free = (def: StoryDef): boolean => def.cast.every((id) => !actors.get(id)?.busy) && def.holds.every((h) => !taken(h)) && (def.may?.(W) ?? true);
+
+  /** A story, and those that go on from it one after another. */
+  const chain = (def: StoryDef | undefined): StoryDef[] => {
+    const out: StoryDef[] = [];
+    for (let x = def; x && !out.includes(x); x = defs.find((q) => q.id === x?.then?.id)) out.push(x);
+    return out;
+  };
+  /** The figures and the stages that are spoken for: by a story whose moment is coming, and by those that go on from one that plays. */
+  const spoken = (): Set<string> => {
+    const out = new Set<string>();
+    const add = (list: StoryDef[]): void => { for (const d of list) { d.cast.forEach((id) => out.add(id)); d.holds.forEach((h) => out.add(h)); } };
+    for (const d of defs) if (d.soon && !plays(d) && d.soon(W)) add(chain(d));
+    for (const r of running) if (r.def.then && !r.led) add(chain(defs.find((d) => d.id === r.def.then?.id)));
+    return out;
+  };
 
   const pick = (): void => {
     if (running.length >= AT_ONCE) return;
     let best: StoryDef | null = null, bestScore = -1;
+    const kept = spoken();
     for (const def of defs) {
-      if (running.some((r) => r.def === def) || !free(def)) continue;
+      // one that waits for its moment, or goes on from another, has no turn
+      if (def.now || def.follows || plays(def) || !free(def)) continue;
+      if (def.cast.some((id) => kept.has(id)) || def.holds.some((h) => kept.has(h))) continue;
       // each waits its turn: the longer since it last began, the more it is owed
       const score = (clock - (lastStart.get(def.id) ?? -400)) * def.weight;
       if (score > bestScore) { bestScore = score; best = def; }
     }
     if (best) start(best);
   };
+
+  /** Begins the story that goes on from one that plays, in time for its body to begin when it should. */
+  const lead = (r: Running): void => {
+    const th = r.def.then, tb = bodyTime(r);
+    if (!th || r.led || !r.begun || tb < th.at - 12) return;
+    const next = defs.find((d) => d.id === th.id);
+    // too late: somebody it needs was elsewhere
+    if (!next || plays(next) || tb > th.at + 0.6) { r.led = true; return; }
+    const mine = (id: Id): boolean => { const b = actors.get(id)?.busy; return !b || b === r.def.id; };
+    if (!next.cast.every(mine) || next.holds.some((h) => taken(h, r)) || !(next.may?.(W) ?? true)) return;
+    if (r.lead < 0) {
+      r.lead = 0;
+      for (const id of next.cast) { const a = actors.get(id); if (a && !a.busy) r.lead = Math.max(r.lead, wayIn(next, a).leg.dur); }
+    }
+    if (tb < th.at - r.lead) return;
+    r.led = true;
+    start(next, r);
+  };
+  /** What a story's body sets its cast with: only those that are its own now. */
+  const putter = (r: Running): Putter => ({
+    put: (id, s) => { const a = actors.get(id); if (a && a.busy === r.def.id) show(a, s); },
+    from: (id) => r.fromSpot.get(id) ?? AWAY,
+  });
 
   // the opening: what the first view should have going
   for (const id of made?.opening ?? []) { const d = defs.find((x) => x.id === id); if (d && free(d)) start(d); }
@@ -197,29 +265,45 @@ export function buildShow(k: Build, hatch: Hatch | null = null): Show {
     glints.begin();
     if (!held) {
       nextPick -= dt;
+      nextNow -= dt;
+      // a story that waits for its moment begins when that comes
+      if (nextNow <= 0) {
+        nextNow = 0.25;
+        for (const def of defs) if (def.now && !plays(def) && free(def) && def.now(W)) start(def);
+      }
       if (nextPick <= 0) { pick(); nextPick = 2.5; }
     }
+    for (const r of [...running]) lead(r);
     for (const r of [...running]) {
       r.t += dt;
-      const tb = r.t - r.tin;
-      if (tb < 0) {
+      if (!r.begun && r.t >= r.tin) {
+        if (!r.forced && r.def.ready && !r.def.ready(W)) r.waited = r.t - r.tin + 1e-6;
+        else {
+          r.begun = true;
+          for (const id of r.def.cast) { const a = actors.get(id); if (a) a.busy = r.def.id; }
+        }
+      }
+      const tb = bodyTime(r);
+      if (!r.begun) {
         for (const [id, leg] of r.legsIn) {
           const a = actors.get(id);
           if (!a) continue;
           if (r.t <= leg.dur) show(a, leg.at(r.t));
           else { const m = r.fromSpot.get(id) ?? AWAY; show(a, a.post && a.now.shown ? still(m) : hidden(m)); }
         }
+        if (r.t >= r.tin) tried(`the story ${r.def.id}`, () => r.def.wait?.(r.waited, putter(r)));
       } else if (tb <= r.def.body) {
         tried(`the story ${r.def.id}`, () => {
-          r.def.play(tb, { put: (id, s) => { const a = actors.get(id); if (a) show(a, s); }, from: (id) => r.fromSpot.get(id) ?? AWAY });
+          r.def.play(tb, putter(r));
           r.def.props?.(tb, true, (key, fn) => { if (!r.done.has(key)) { r.done.add(key); fn(); } });
         });
       } else {
         const tl = tb - r.def.body;
-        for (const [id, leg] of r.legsOut) { const a = actors.get(id); if (a) show(a, leg.at(Math.min(tl, leg.dur))); }
+        for (const [id, leg] of r.legsOut) { const a = actors.get(id); if (a && a.busy === r.def.id) show(a, leg.at(Math.min(tl, leg.dur))); }
         if (tl >= r.tout) finish(r);
       }
     }
+    tried('the patrol', () => W.patrol?.step(dt));
     // the cast at rest, each in its own way: a few at a frame, and whoever hangs from a line every frame
     let n = 0;
     for (const a of actors.values()) {
@@ -246,11 +330,13 @@ export function buildShow(k: Build, hatch: Hatch | null = null): Show {
       air, cast, machines, beasts, solid,
       play: (id: string) => { const d = defs.find((x) => x.id === id); if (d && free(d)) start(d); return d ? d.name : 'no such story'; },
       /** What is playing, and how far into its body each is (negative while its cast is still on the way). */
-      running: () => running.map((r) => `${r.def.id} ${(r.t - r.tin).toFixed(1)}`),
-      at: (id: string) => { const r = running.find((x) => x.def.id === id); return r ? r.t - r.tin : null; },
+      running: () => running.map((r) => `${r.def.id} ${bodyTime(r).toFixed(1)}${!r.begun && r.waited > 0 ? `, waiting for ${r.waited.toFixed(1)} s` : ''}`),
+      at: (id: string) => { const r = running.find((x) => x.def.id === id); return r ? bodyTime(r) : null; },
+      /** Who and what is spoken for now. */
+      spoken: () => [...spoken()],
       stories: () => defs.map((d) => d.id),
-      /** Ends whatever is playing and plays one story alone, for looking at it; `resume()` lets the director choose again. */
-      only: (id: string) => { for (const r of [...running]) finish(r); const d = defs.find((x) => x.id === id); if (d) start(d); held = true; return d ? `${d.name}: its cast take ${running[0]?.tin.toFixed(1) ?? 0} s to arrive` : 'no such story'; },
+      /** Ends whatever is playing and plays one story alone, and those that go on from it, for looking at it. It waits for nothing but its cast: the Batmobile is set down where it is wanted. `resume()` lets the director choose again. */
+      only: (id: string) => { for (const r of [...running]) finish(r); const d = defs.find((x) => x.id === id); if (d) start(d, null, true); held = true; return d ? `${d.name}: its cast take ${running[0]?.tin.toFixed(1) ?? 0} s to arrive` : 'no such story'; },
       /** Ends whatever is playing and lets nothing begin: everyone at home. */
       hold: () => { for (const r of [...running]) finish(r); held = true; },
       resume: () => { held = false; nextPick = 0.5; },
@@ -283,7 +369,7 @@ export function buildShow(k: Build, hatch: Hatch | null = null): Show {
           const def = defs.find((d) => d.id === id);
           if (!def) continue;
           for (const r of [...running]) finish(r);
-          start(def);
+          start(def, null, true);
           held = true;
           const worst = new Map<string, { n: number; of: number; tb: number; from: number; to: number; gap: number }>(), said = new Set<string>();
           const inMover = new Map<string, { deep: number; tb: number; from: number; to: number }>();
@@ -291,7 +377,7 @@ export function buildShow(k: Build, hatch: Hatch | null = null): Show {
             advance(step);
             const r = running.find((x) => x.def === def);
             if (!r) break;
-            const tb = r.t - r.tin;
+            const tb = bodyTime(r);
             k.group.updateWorldMatrix(true, false);
             const inv = k.group.matrixWorld.clone().invert().elements;
             for (const root of roots) {
@@ -355,7 +441,7 @@ export function buildShow(k: Build, hatch: Hatch | null = null): Show {
       },
     };
   }
-  return { air, cast, machines, beasts };
+  return { air, cast, machines, beasts, guests: W.patrol ? [W.patrol.guest] : [] };
 }
 
 // ---------------------------------------------------------------------------
