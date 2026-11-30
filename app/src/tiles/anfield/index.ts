@@ -15,6 +15,7 @@ import { buildPath } from '../../engine/paths';
 import { clearOfStreets, finishStreets, lampsAlong, street } from '../../engine/roads';
 import type { SignDef } from '../../engine/signs';
 import type { Build, HeroSpot, ParkedSpot, Route, TileDef, TileParts } from '../../engine/tile';
+import { CROSSINGS, buildCordon, stops } from './cordon';
 import { MARK_SIGNS, hangMarks } from './marks';
 import { buildMemorials } from './memorials';
 import meta from './meta';
@@ -79,7 +80,8 @@ function build(k: Build): TileParts {
   street(k, path, { lanes: 2, sidewalk: st.sidewalk });
   for (const x of [st.west, st.east]) area(k, oval(x, st.north - 5.5, 10.5), 0x4f5157, 0.025);
   finishStreets(k);
-  lampsAlong(k, path, st.width / 2 + 1.2, 22);
+  // none where people step off a crossing
+  lampsAlong(k, path, st.width / 2 + 1.2, 22, (x, z) => CROSSINGS.some((c) => Math.abs(x - c.x) < c.half + 2.5 && Math.abs(z - st.walton) < st.width));
 
   // --- the stands, and the pitch with everything round it ---
   buildStands(k);
@@ -88,6 +90,7 @@ function build(k: Build): TileParts {
   buildMemorials(k);
 
   // --- the matchdays: the crowd, the match and the streets, every four minutes or so ---
+  buildCordon(k);
   const show = buildShow(k);
   k.each((dt, time, night) => show.update(dt, time, night));
 
@@ -114,7 +117,7 @@ function build(k: Build): TileParts {
 
   // --- the traffic: one route there and back, keeping left ---
   // ordinary cars, and among them Liverpool's black cabs
-  const routes: Route[] = [{ id: 'u', segs: toSegs(thereAndBack(line, st.off, st.loop, st.loop)), speed: st.speed, count: 20, types: ['sedan', 'hatch', 'van', 'sedan', 'hatch', 'blackcab', 'blackcab'] }];
+  const routes: Route[] = [{ id: 'u', segs: toSegs(thereAndBack(line, st.off, st.loop, st.loop)), speed: st.speed, count: 20, stops: stops(), types: ['sedan', 'hatch', 'van', 'sedan', 'hatch', 'blackcab', 'blackcab'] }];
 
   // --- parked cars in the Dalglish Stand car park, in two rows either side of its aisle ---
   const parked: ParkedSpot[] = [];

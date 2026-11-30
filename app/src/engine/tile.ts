@@ -72,7 +72,17 @@ export interface Route {
   hump?: Hump;
   /** Whether a hero may drive here. It may, unless this says no. */
   heroes?: boolean;
+  /** Places where its vehicles wait while the place is shut: a crossing, or a street closed for a while. */
+  stops?: Stop[];
 }
+
+/**
+ * A place on a route where its vehicles stop while it is shut, as at a
+ * crossing or a police line. (x, z) is on the lane the stop holds; a vehicle
+ * stops with its nose there. One that is too near to stop when it shuts goes
+ * on through, as it would on amber, so the road beyond is clear soon after.
+ */
+export interface Stop { x: number; z: number; shut(): boolean }
 
 /** Where a plain vehicle stands parked. */
 export interface ParkedSpot {

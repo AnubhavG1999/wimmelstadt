@@ -1,6 +1,8 @@
 // What the matchday director tells the life of the streets and the Kop's
 // banners about the day, on every frame. Nothing in this file draws anything.
 
+import type { RoadState } from './cordon';
+import type { Mood } from './crowd';
 import type { Phase } from './match';
 
 /** The parts of a matchday, in order. */
@@ -21,4 +23,10 @@ export interface DayInfo {
   legends: boolean;
   /** The visitors' three letters, as on the scoreboard. */
   code: string;
+  /** What the crowd in the stands is doing: sitting, on its feet, scarves up, a goal. */
+  mood: Mood;
+  /** The goals so far, Liverpool's first. */
+  score: [number, number];
+  /** Walton Breck Road: open, shut while the cars leave it, closed and clear for the fans, or about to open (see cordon.ts). */
+  road: RoadState;
 }

@@ -14,7 +14,8 @@
 
 import type { Build } from '../../engine/tile';
 import { createBanners } from './banners';
-import { createCrowd, type Crowd } from './crowd';
+import { CLEARS, LEAVE, ROAD, type RoadState } from './cordon';
+import { createCrowd, type Crowd, type Mood } from './crowd';
 import type { DayInfo } from './day';
 import { createLife } from './life';
 import { CLUBS, LEGENDS, LIVERPOOL, SQUAD, type Club, type Player } from './kits';
@@ -78,6 +79,18 @@ export function buildShow(k: Build): Show {
   let part: Part = 'arrive', t = DAY[0][1] * 0.45, away: Club | null = null, legends = false;
   /** When the crowd goes back to its seats after a goal or a chance. */
   let calm = 0;
+  /** What the crowd is doing, which the streets and the banners are told too. */
+  let mood: Mood = 'seated';
+  const feel = (m: Mood): void => {
+    mood = m;
+    crowd.mood(m);
+  };
+  /** Walton Breck Road: the police close it before the crowd comes and open it at kick-off, and again after the final whistle until the crowd has gone. */
+  const road = (s: RoadState): void => {
+    if (ROAD.state === s) return;
+    ROAD.state = s;
+    ROAD.since = 0;
+  };
 
   const prepare = (): void => {
     days++;
@@ -91,16 +104,18 @@ export function buildShow(k: Build): Show {
 
   match.on((e: MatchEvent) => {
     if (e.kind === 'goal') {
-      crowd.mood(e.side === 'home' ? 'goal' : 'away-goal');
+      feel(e.side === 'home' ? 'goal' : 'away-goal');
       calm = 7;
     } else if (e.kind === 'chance') {
-      crowd.mood('standing');
+      feel('standing');
       calm = 2.5;
     } else if (e.kind === 'kickoff') {
-      crowd.mood('seated');
+      feel('seated');
+      if (ROAD.state !== 'open') road('reopening');
     } else if (e.kind === 'fulltime') {
-      crowd.mood('standing');
+      feel('standing');
       calm = 0;
+      if (ROAD.state === 'open' || ROAD.state === 'reopening') road('shut');
     }
   });
 
@@ -109,15 +124,17 @@ export function buildShow(k: Build): Show {
     t = 0;
     if (p === 'arrive') {
       prepare();
-      crowd.mood('seated');
+      feel('seated');
+      if (ROAD.state === 'open') road('shut');
     } else if (p === 'match') {
       crowd.fill(1, away ? away.colours : null);
-      crowd.mood('scarves');
+      feel('scarves');
       match.start({ half: HALF, halftime: HALFTIME });
     } else if (p === 'leave') {
-      crowd.mood('leaving');
+      feel('leaving');
     } else {
-      crowd.mood('empty');
+      road('open');
+      feel('empty');
       crowd.fill(0, null);
       match.clear();
     }
@@ -126,11 +143,12 @@ export function buildShow(k: Build): Show {
   // the first matchday is already under way when the page opens: the ground is half full
   prepare();
   crowd.fill(0.45, away ? (away as Club).colours : null);
-  crowd.mood('seated');
+  feel('seated');
+  road('shut');
 
   if (import.meta.env.DEV) {
     (window as unknown as { anfieldShow: unknown }).anfieldShow = {
-      state: () => ({ part, t: Math.round(t * 10) / 10, phase: match.phase, minute: Math.round(match.minute), score: match.score, away: away?.name ?? null, legends }),
+      state: () => ({ part, t: Math.round(t * 10) / 10, phase: match.phase, minute: Math.round(match.minute), score: match.score, away: away?.name ?? null, legends, road: ROAD.state, mood }),
       jump: (p: Part) => enter(p),
       next: (id: string) => {
         next = CLUBS.find((c) => c.id === id) ?? null;
@@ -144,27 +162,36 @@ export function buildShow(k: Build): Show {
       t += dt;
       if (calm > 0) {
         calm -= dt;
-        if (calm <= 0 && (match.phase === 'first' || match.phase === 'second')) crowd.mood('seated');
+        if (calm <= 0 && (match.phase === 'first' || match.phase === 'second')) feel('seated');
       }
       if (part === 'arrive') {
         crowd.fill(Math.min(1, 0.15 + t / DAY[0][1]), away ? away.colours : null);
         if (t >= DAY[0][1]) enter('match');
       } else if (part === 'match') {
         // the scarves come down once the teams are lined up and the match is under way
-        if (match.phase === 'first' && t < 60) crowd.mood('seated');
+        if (match.phase === 'first' && t < 60 && mood === 'scarves') feel('seated');
+        // the police close the road again with twenty minutes to go, so that it is clear of cars when the crowd comes out
+        if (match.phase === 'second' && match.minute >= 70 && ROAD.state === 'open') road('shut');
         if (match.phase === 'leaving' || (match.phase === 'off' && t > 5)) enter('leave');
       } else if (part === 'leave') {
         crowd.fill(Math.max(0, 1 - t / DAY[2][1]), away ? away.colours : null);
         if (t >= DAY[2][1]) enter('quiet');
       } else if (t >= DAY[3][1]) {
         enter('arrive');
+      } else if (t >= DAY[3][1] - 20 && ROAD.state === 'open') {
+        // the police close the road a little before the crowd comes, so that it is clear of cars when they do
+        road('shut');
       }
+      ROAD.since += dt;
+      if (ROAD.state === 'shut' && ROAD.since >= CLEARS) road('closed');
+      else if (ROAD.state === 'reopening' && ROAD.since >= LEAVE) road('open');
+      else if (part === 'leave' && t >= DAY[2][1] - LEAVE && ROAD.state !== 'open') road('reopening');
       match.update(dt, time);
       crowd.update(dt, time);
 
       // the streets and the Kop's banners hear where the day is
       const lengths: Record<string, number> = { arrive: DAY[0][1], match: 0, leave: DAY[2][1], quiet: DAY[3][1] };
-      const info: DayInfo = { part, t, length: lengths[part], phase: match.phase, away: away ? away.colours : null, rival: away?.rival ?? null, legends, code: away?.code ?? 'VIS' };
+      const info: DayInfo = { part, t, length: lengths[part], phase: match.phase, away: away ? away.colours : null, rival: away?.rival ?? null, legends, code: away?.code ?? 'VIS', mood, score: [match.score[0], match.score[1]], road: ROAD.state };
       life.day(info);
       banners.day(info);
       life.update(dt, time, night);

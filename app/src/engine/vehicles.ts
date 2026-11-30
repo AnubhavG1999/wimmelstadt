@@ -315,7 +315,10 @@ export interface Vehicles {
  */
 interface Share { other: Loop; a0: number; b0: number; len: number }
 /** One route, the line it follows, the vehicles on it in the order they drive, and the lanes it shares. */
-interface Loop { def: Route; path: Path; list: Veh[]; shares: Share[] }
+interface Loop { def: Route; path: Path; list: Veh[]; shares: Share[]; stops: Held[] }
+
+/** A stop on a route (see `Stop` in tile.ts): where it is along the route, whether it was shut a frame ago, and who was too near to stop when it shut. */
+interface Held { s: number; shut: () => boolean; was: boolean; through: Set<Veh> }
 
 /** How far before a lane it shares a vehicle starts to look at the other route's traffic: two seconds of a fast road. */
 const MERGE_LOOK = 60;
@@ -493,7 +496,8 @@ export function buildVehicles(k: Build, routes: Route[], parked: ParkedSpot[], h
       list.push(v);
       vehs.push(v);
     }
-    loops.set(def.id, { def, path, list, shares: [] });
+    const stops = (def.stops ?? []).map((st): Held => ({ s: path.closest(st.x, st.z), shut: st.shut, was: false, through: new Set() }));
+    loops.set(def.id, { def, path, list, shares: [], stops });
   }
   findShares([...loops.values()]);
 
@@ -944,8 +948,21 @@ export function buildVehicles(k: Build, routes: Route[], parked: ParkedSpot[], h
   const update = (dt: number, time: number, night: number, wet: number): void => {
     flashes.begin();
     discs.begin();
-    for (const { path, list, shares } of loops.values()) {
+    for (const { path, list, shares, stops } of loops.values()) {
       const n = list.length, L = path.length;
+      // How far each one's nose is short of a stop, going round its route.
+      const short = (st: Held, v: Veh): number => (((st.s - v.s) % L) + L) % L - v.len / 2;
+      for (const st of stops) {
+        const shut = st.shut();
+        // when it shuts, whoever could no longer stop short of it goes on through
+        if (shut && !st.was) {
+          st.through.clear();
+          for (const v of list) if (short(st, v) < (v.v * v.v) / 48 + 1.5) st.through.add(v);
+        }
+        st.was = shut;
+        // and once past it, they stop there again next time round
+        for (const v of st.through) if (short(st, v) > L / 2) st.through.delete(v);
+      }
       for (let i = 0; i < n; i++) {
         const v = list[i];
         // a guest that its tile moves keeps the place it was given
@@ -1020,6 +1037,16 @@ export function buildVehicles(k: Build, routes: Route[], parked: ParkedSpot[], h
               aheadV = speed;
               ahead = true;
             }
+          }
+        }
+        // A stop that is shut stands in its way as a vehicle that stands still would.
+        for (const st of stops) {
+          if (!st.was || st.through.has(v)) continue;
+          const d = short(st, v);
+          if (d >= 0 && d < gap) {
+            gap = d;
+            aheadV = 0;
+            ahead = true;
           }
         }
         // It counts the time it stands waiting to join a lane, and keeps the count
