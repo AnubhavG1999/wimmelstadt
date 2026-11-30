@@ -1466,7 +1466,9 @@ function start(k: Build): { day(d: DayInfo): void; update(dt: number, time: numb
   // --- the coach, the helicopter, red smoke for the big days ---
   const coach = buildCoach(k);
   const heli = buildHeli(k);
-  const smoke = new Smoke(k.mat.prop({ vertexColors: false, color: 0xd8262b }), 180);
+  const smoke = new Smoke(k.mat.prop({ vertexColors: false, color: 0xe2474f }), 260);
+  /** Flares held up in the crowd on Walton Breck Road on the big days: puffs owed. */
+  let flareDebt = 0;
   smoke.mesh.name = 'anfield-life-smoke';
   k.group.add(smoke.mesh);
 
@@ -3874,6 +3876,18 @@ function start(k: Build): { day(d: DayInfo): void; update(dt: number, time: numb
     marks[4] = performance.now();
     moveHorses(dt);
     moveGulls(dt, night, time);
+    // On the big days, red smoke rises from flares held up in the crowd filling Walton Breck Road,
+    // as the fans come and as they go: a few of them at a time, wherever they are in the throng.
+    if (day.big && day.road === 'closed' && (day.part === 'arrive' || day.part === 'leave') && hw > 0) {
+      flareDebt = Math.min(3, flareDebt + dt * 20);
+      const cw0 = STREETS.walton - STREETS.width / 2, cw1 = STREETS.walton + STREETS.width / 2;
+      for (let tries = 0; flareDebt >= 1 && tries < 12; tries++) {
+        const i = Math.floor(R() * hw);
+        if ((st[i] !== WALK && st[i] !== IDLE) || kindOf[i] !== 0 || pz[i] < cw0 || pz[i] > cw1) continue;
+        flareDebt -= 1;
+        smoke.puff(new THREE.Vector3(px[i], 2.0, pz[i]), new THREE.Vector3(rr(-0.3, 0.3), 0.9, rr(-0.3, 0.3)), rr(0.75, 1.25), rr(0.9, 1));
+      }
+    }
     smoke.update(dt);
     showThings(night, time);
     marks[5] = performance.now();
