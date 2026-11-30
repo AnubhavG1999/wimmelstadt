@@ -209,6 +209,21 @@ export const HERO_SPOTS = [
   { id: 'shankly-gates', x: 70, z: -72, heading: Math.PI / 2 },
 ];
 
+/**
+ * The places a car may be parked in the Dalglish Stand's car park: two rows
+ * either side of its aisle, clear of the hero spots, the west row clear of the
+ * stand's stair towers, which reach x 59.8. Which are taken is chosen as the
+ * tile is built, so whatever walks the car park keeps clear of every one.
+ */
+export const PARKING: { x: number; z: number; heading: number }[] = (() => {
+  const out: { x: number; z: number; heading: number }[] = [];
+  for (let z = -78; z <= 70; z += 7.5) {
+    if (!HERO_SPOTS.every((h) => Math.abs(h.z - z) > 6 || Math.abs(h.x - 70) > 8)) continue;
+    out.push({ x: 63.6, z, heading: 0 }, { x: 76.5, z, heading: Math.PI });
+  }
+  return out;
+})();
+
 // ---------------------------------------------------------------------------
 // What the view the tile opens with is to see
 // ---------------------------------------------------------------------------

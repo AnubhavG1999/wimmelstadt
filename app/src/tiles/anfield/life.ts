@@ -48,7 +48,7 @@ import type { Build } from '../../engine/tile';
 import { CROSSINGS, LEAVE, stops, type Crossing } from './cordon';
 import type { DayInfo } from './day';
 import { bird, crest } from './marks';
-import { AREAS, HERO_SPOTS, LOTS, STREETS, THINGS, m } from './plan';
+import { AREAS, HERO_SPOTS, LOTS, PARKING as PARKED_AT, STREETS, THINGS, m } from './plan';
 import { FRAMES } from './stands';
 
 export interface Life {
@@ -104,14 +104,7 @@ const POLICE_Z = W.walton - W.corner - 14;
 const COACH_Z = (ROAD_AREA.z0 + ROAD_AREA.z1) / 2;
 
 /** The places index.ts may park a car in the Dalglish Stand's car park. Which are taken is chosen as the tile is built, so every one is kept clear. */
-const PARKING: [number, number][] = (() => {
-  const out: [number, number][] = [];
-  for (let z = -78; z <= 70; z += 7.5) {
-    if (!HERO_SPOTS.every((h) => Math.abs(h.z - z) > 6 || Math.abs(h.x - 70) > 8)) continue;
-    out.push([62.5, z], [76.5, z]);
-  }
-  return out;
-})();
+const PARKING: [number, number][] = PARKED_AT.map((p): [number, number] => [p.x, p.z]);
 
 // ---------------------------------------------------------------------------
 // What people wear: the crowd's own palette (crowd.ts), and a few colours more

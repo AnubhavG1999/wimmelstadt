@@ -754,8 +754,10 @@ function playersEntrance(k: Build): void {
   railsX(b, YARD.x0 + 0.3, gate.x0 - 0.2, fz, 0, m(2.2), m(2.6), 0.3);
   railsX(b, gate.x1 + 0.2, AR.x0 - 0.3, fz, 0, m(2.2), m(2.6), 0.3);
   for (const x of [gate.x0, gate.x1]) b.box(x - m(0.12), 0, fz - m(0.12), x + m(0.12), m(2.5), fz + m(0.12), IRON_DARK, { faces: 'NESWT' });
-  railsX(b, gate.x0 + 0.15, gate.x1 - 0.15, fz + 0.12, 0.08, m(2.0), m(10), 0.22, IRON, m(0.025));
-  b.beam([gate.x0 + 0.2, m(1.0), fz + 0.12], [gate.x1 - 0.2, m(1.0), fz + 0.12], m(0.04), m(0.04), IRON);
+  // the gate stands slid open behind the fence to the east, so that the coach can turn in (life.ts)
+  const slid = gate.x1 - gate.x0 + 0.25;
+  railsX(b, gate.x0 + 0.15 + slid, gate.x1 - 0.15 + slid, fz + 0.12, 0.08, m(2.0), m(10), 0.22, IRON, m(0.025));
+  b.beam([gate.x0 + 0.2 + slid, m(1.0), fz + 0.12], [gate.x1 - 0.2 + slid, m(1.0), fz + 0.12], m(0.04), m(0.04), IRON);
   b.box(gate.x0, 0, fz + 0.02, gate.x1, 0.06, fz + 0.22, 0x8a8d92, { faces: 'NESWT' });
   if (import.meta.env.DEV) clearOfStreets(k, 'Anfield: the yard fence', YARD.x0, fz - 0.2, YARD.x1, fz + 0.3);
 }
@@ -797,7 +799,8 @@ function anfieldRoad(k: Build): void {
 
   // bollards across each end, where it meets the road
   for (const x of [x0 + 0.4, x1 - 0.6]) {
-    for (let z = ROAD.z0 + 1.6; z < ROAD.z1 - 0.6; z += 1.6) bollard(b, x, z);
+    // the east end leaves a gap in its middle for the team coach, which the police keep on a matchday (life.ts)
+    for (let z = ROAD.z0 + 1.6; z < ROAD.z1 - 0.6; z += 1.6) if (x < 0 || Math.abs(z - (ROAD.z0 + ROAD.z1) / 2) > 2.4) bollard(b, x, z);
     if (import.meta.env.DEV) clearOfStreets(k, 'Anfield: the bollards on Anfield Road', x - 0.1, ROAD.z0 + 1.5, x + 0.1, ROAD.z1 - 0.6);
   }
 }

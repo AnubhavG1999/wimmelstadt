@@ -162,7 +162,8 @@ export function buildShow(k: Build): Show {
   prepare();
   crowd.fill(0.45, away ? (away as Club).colours : null);
   feel('seated');
-  road('shut');
+  // the first day's road stays open until the last twenty minutes: the cars already on it when the page opens would hold it shut past kick-off
+  road('open');
 
   if (import.meta.env.DEV) {
     (window as unknown as { anfieldShow: unknown }).anfieldShow = {

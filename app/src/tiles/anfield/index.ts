@@ -23,7 +23,7 @@ import { MODEL_FILES } from './models';
 import { buildPitch } from './pitch';
 import { buildShow } from './show';
 import { KINDS } from './traffic';
-import { AREAS, HERO_SPOTS, LOTS, SEEN, STANDS, STREETS, THINGS } from './plan';
+import { AREAS, HERO_SPOTS, LOTS, PARKING, SEEN, STANDS, STREETS, THINGS } from './plan';
 import { buildStands } from './stands';
 
 /** The way the view the tile opens with looks back from: a board that faces it is read square on. */
@@ -121,12 +121,7 @@ function build(k: Build): TileParts {
 
   // --- parked cars in the Dalglish Stand car park, in two rows either side of its aisle ---
   const parked: ParkedSpot[] = [];
-  const clearOfHeroes = (z: number): boolean => HERO_SPOTS.every((h) => Math.abs(h.z - z) > 6 || Math.abs(h.x - 70) > 8);
-  for (let z = -78; z <= 70; z += 7.5) {
-    if (!clearOfHeroes(z)) continue;
-    if (k.rand() < 0.75) parked.push({ x: 62.5, y: 0, z, heading: 0 });
-    if (k.rand() < 0.6) parked.push({ x: 76.5, y: 0, z, heading: Math.PI });
-  }
+  for (const p of PARKING) if (k.rand() < (p.heading === 0 ? 0.75 : 0.6)) parked.push({ x: p.x, y: 0, z: p.z, heading: p.heading });
   const heroSpots: HeroSpot[] = HERO_SPOTS.map((h) => ({ id: h.id, x: h.x, y: 0, z: h.z, heading: h.heading }));
 
   // --- checks, on the development server: roads, lots in streets, and what the opening view sees ---

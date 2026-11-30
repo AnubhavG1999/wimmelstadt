@@ -40,7 +40,7 @@ export const CROSSINGS: Crossing[] = [
 ];
 
 /** The road as it stands, which the director sets, and how long it has stood so. */
-export const ROAD = { state: 'shut' as RoadState, since: 0 };
+export const ROAD = { state: 'open' as RoadState, since: 0 };
 
 /** How long after the road is shut every car is off it; and how long the fans have to leave the carriageway before it opens. */
 export const CLEARS = 25, LEAVE = 8;
