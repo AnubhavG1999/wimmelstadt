@@ -383,7 +383,7 @@ function mainStand(k: Build, b: GeoBuilder, f: Frame): void {
   tierRows(b, upper, sa + 2, sb - 2);
   tierSoffit(b, upper, sa + 2, sb - 2);
   // the band of LEDs between the lower and middle tiers
-  b.box(m(sa), m(14.4), m(24.9), m(sb), m(15.1), m(25.6), LED_RED, { faces: 'NTB' });
+  b.box(m(sa), m(14.4), m(24.9), m(sb), m(15.02), m(25.6), LED_RED, { faces: 'NTB' });
   // the roof: a translucent lip at the front, rising past the truss to a ridge over the upper tier, and falling to the rear
   roof(b, xa + 6, xb - 6, [[-3, 28], [20, 33], [52, 38], [66, 30]], { top: ROOF_TOP, under: ROOF_UNDER, light: 12, fascia: 2.2 });
   // the truss, 20 metres deep, over the front of the roof, end to end between its towers
