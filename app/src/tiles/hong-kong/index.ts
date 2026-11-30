@@ -2,13 +2,12 @@
 
 import type { TileDef } from '../../engine/tile';
 import { buildCity } from './city';
+import meta from './meta';
 import { SIGNS } from './signs';
 
 export const hongKong: TileDef = {
-  id: 'hong-kong',
-  name: 'Hong Kong',
+  ...meta,
   seed: 852,
-  place: { lon: 114.2, lat: 22.3 },
   signs: SIGNS,
   build: buildCity,
 };

@@ -19,6 +19,7 @@ import { ITALY_GROUND, ITALY_SIGNS, colosseum, duomo, fieldOfMiracles, lingotto,
 import { eiffel } from './landmarks';
 import { bridgeStreetLamps, londonEye, parliament, towerBridge, westminsterBridge } from './london';
 import { LONDON_GROUND, LONDON_SIGNS, aceCafe, buckinghamPalace, gherkin, londonStreets, piccadillyCircus, stPauls, towerOfLondon } from './london-city';
+import meta from './meta';
 import { PARIS_GROUND, PARIS_SIGNS, arcDeTriomphe, cafeMetro, champDeMars, louvre, moulinRouge, notreDame, parisCorners, placeDeLaConcorde, sacreCoeur, trocadero } from './paris';
 import {
   ARC, ARNO_X, BEND_1, BEND_2, CANAL, CONCORDE, HILL, IENA_X, ISLAND, LINGOTTO_ROOF, NEUF_X, PLOTS, RIVER_WIDTH, SEINE_Z,
@@ -379,7 +380,6 @@ function build(k: Build): TileParts {
   return { routes: ROUTES, parked, heroSpots };
 }
 
-// (its pin stands at Paris, the middle one of its three quarters)
-export const europe: TileDef = { id: 'europe', name: 'Europe', seed: 20261119, place: { lon: 2.35, lat: 48.86 }, signs: SIGNS, build };
+export const europe: TileDef = { ...meta, seed: 20261119, signs: SIGNS, build };
 
 export default europe;

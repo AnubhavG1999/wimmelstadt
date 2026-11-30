@@ -18,7 +18,7 @@ import { TILE } from './engine/tile';
 import { PARTY_TRICKS } from './heroes';
 import { openMusic } from './music';
 import { musicOnScreens } from './music/screens';
-import { BOARD_SIZE, POSTCARDS, keepBoard, keptBoard, setBoardOnce, tilesFor } from './tiles';
+import { BOARD_SIZE, POSTCARDS, keepBoard, keptBoard, loadTiles, setBoardOnce, tilesFor } from './tiles';
 import { buildControls } from './ui/controls';
 import { buildPicker } from './ui/picker';
 
@@ -54,6 +54,11 @@ const opts = {
   hour: query.has('hour') ? num('hour', 12) : null,
 };
 
+// The tiles that are dealt onto the board, and only these, are fetched first:
+// see tiles/index.ts. Nothing on the page is set up until they are here, so
+// that it looks as it always has while it loads.
+const dealt = await loadTiles(tilesFor(query));
+
 // --- renderer ---------------------------------------------------------------
 const canvas = document.getElementById('c') as HTMLCanvasElement;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
@@ -79,7 +84,7 @@ scene.add(sun, sun.target, hemi);
 const backdrop = makeBackdrop();
 scene.add(backdrop.mesh);
 
-const board = buildBoard(tilesFor(query));
+const board = buildBoard(dealt);
 scene.add(board.group);
 
 // The sun's shadows. `reach` is how far from the middle of the board they have

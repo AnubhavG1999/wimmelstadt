@@ -17,6 +17,7 @@ import type { SignDef } from '../../engine/signs';
 import type { Build, HeroSpot, ParkedSpot, Route, TileDef, TileParts } from '../../engine/tile';
 import { MARK_SIGNS, hangMarks } from './marks';
 import { buildMemorials } from './memorials';
+import meta from './meta';
 import { MODEL_FILES } from './models';
 import { buildPitch } from './pitch';
 import { buildShow } from './show';
@@ -140,11 +141,10 @@ function build(k: Build): TileParts {
 }
 
 const tile: TileDef = {
-  id: 'anfield',
-  name: 'Anfield',
+  ...meta,
+  // the year the club was founded
   seed: 1892,
   signs: SIGNS,
-  place: { lon: -2.9608, lat: 53.4309 },
   build,
 };
 

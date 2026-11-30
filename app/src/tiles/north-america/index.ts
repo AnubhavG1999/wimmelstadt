@@ -2,14 +2,12 @@
 
 import type { TileDef } from '../../engine/tile';
 import { buildCity } from './city';
+import meta from './meta';
 import { SIGNS } from './plan';
 
 export const northAmerica: TileDef = {
-  id: 'north-america',
-  name: 'North America',
+  ...meta,
   seed: 20261118,
-  // the middle of the United States
-  place: { lon: -96, lat: 39 },
   signs: SIGNS,
   build: buildCity,
 };

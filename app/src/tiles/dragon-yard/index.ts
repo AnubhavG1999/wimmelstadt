@@ -16,6 +16,7 @@ import { Dragon, type DragonKind } from '../../engine/dragons/model';
 import { Pilot, type Held } from '../../engine/dragons/pilot';
 import { Track, type Waypoint } from '../../engine/dragons/track';
 import type { Build, TileDef, TileParts } from '../../engine/tile';
+import meta from './meta';
 
 const KINDS: DragonKind[] = [...GREAT_DRAGONS, DROGON, RHAEGAL, VISERION];
 
@@ -85,5 +86,5 @@ function build(k: Build): TileParts {
   return { routes: [], parked: [], heroSpots: [] };
 }
 
-export const dragonYard: TileDef = { id: 'dragon-yard', name: 'The dragon yard', seed: 11, signs: [], hidden: true, build };
+export const dragonYard: TileDef = { ...meta, seed: 11, signs: [], build };
 export default dragonYard;
