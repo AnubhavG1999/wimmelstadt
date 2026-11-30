@@ -13,7 +13,10 @@
 // to go straight to a part of the day, and `next(clubId)` to choose the next visitors.
 
 import type { Build } from '../../engine/tile';
+import { createBanners } from './banners';
 import { createCrowd, type Crowd } from './crowd';
+import type { DayInfo } from './day';
+import { createLife } from './life';
 import { CLUBS, LEGENDS, LIVERPOOL, SQUAD, type Club, type Player } from './kits';
 import { createMatch, type Match, type MatchEvent, type Team } from './match';
 import { scoreboardCorner } from './pitch';
@@ -50,13 +53,14 @@ function elevenOf(list: Player[]): Player[] {
 }
 
 export interface Show {
-  update(dt: number, time: number): void;
+  update(dt: number, time: number, night: number): void;
 }
 
 export function buildShow(k: Build): Show {
   const crowd: Crowd = createCrowd(k);
   const match: Match = createMatch(k);
   const board = buildScoreboard(k, scoreboardPlace(scoreboardCorner()));
+  const life = createLife(k), banners = createBanners(k);
 
   // the visitors, in turn from a club chosen by chance
   let turn = Math.floor(Math.random() * Math.max(1, CLUBS.length)), days = 0;
@@ -136,7 +140,7 @@ export function buildShow(k: Build): Show {
   }
 
   return {
-    update(dt, time) {
+    update(dt, time, night) {
       t += dt;
       if (calm > 0) {
         calm -= dt;
@@ -157,6 +161,14 @@ export function buildShow(k: Build): Show {
       }
       match.update(dt, time);
       crowd.update(dt, time);
+
+      // the streets and the Kop's banners hear where the day is
+      const lengths: Record<string, number> = { arrive: DAY[0][1], match: 0, leave: DAY[2][1], quiet: DAY[3][1] };
+      const info: DayInfo = { part, t, length: lengths[part], phase: match.phase, away: away ? away.colours : null, rival: away?.rival ?? null, legends, code: away?.code ?? 'VIS' };
+      life.day(info);
+      banners.day(info);
+      life.update(dt, time, night);
+      banners.update(dt, time, night);
 
       // the scoreboard: the score and the clock while the match is on, and words before, between and after
       const code = away?.code ?? 'VIS', home = legends ? 'LFC' : 'LIV', [sh, sa] = match.score;

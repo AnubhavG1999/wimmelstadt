@@ -1,0 +1,24 @@
+// What the matchday director tells the life of the streets and the Kop's
+// banners about the day, on every frame. Nothing in this file draws anything.
+
+import type { Phase } from './match';
+
+/** The parts of a matchday, in order. */
+export type Part = 'arrive' | 'match' | 'leave' | 'quiet';
+
+export interface DayInfo {
+  /** Which part of the day it is, how far into it, and how long that part lasts (0 for the match, which the match times). */
+  part: Part;
+  t: number;
+  length: number;
+  /** Where the match itself is: in the tunnel, walking out, playing, at half-time, over. */
+  phase: Phase;
+  /** The visitors' two colours, for their fans; null when nobody visits. */
+  away: [string, string] | null;
+  /** A big day: the derby, or another great rivalry. */
+  rival: 'derby' | 'big' | null;
+  /** The Legends play today. */
+  legends: boolean;
+  /** The visitors' three letters, as on the scoreboard. */
+  code: string;
+}

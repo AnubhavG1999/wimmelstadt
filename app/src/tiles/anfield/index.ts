@@ -89,7 +89,7 @@ function build(k: Build): TileParts {
 
   // --- the matchdays: the crowd, the match and the streets, every four minutes or so ---
   const show = buildShow(k);
-  k.each((dt, time) => show.update(dt, time));
+  k.each((dt, time, night) => show.update(dt, time, night));
 
   // --- what stands round the ground: each file of models builds its own lots and things ---
   for (const f of MODEL_FILES) {
