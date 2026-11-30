@@ -17,6 +17,7 @@ import { CONCRETE, lampsAlong, roadDeck, street } from '../../engine/roads';
 import type { SignDef } from '../../engine/signs';
 import type { Build, TileDef, TileParts, TrafficKind } from '../../engine/tile';
 import { PART, boxAt, shapeFrom, shapePart, wheelsFor } from '../../engine/vehicles';
+import meta from './meta';
 
 const SIGNS: SignDef[] = [
   { id: 'cafe', lines: ['CAFE'], color: '#ffd9a0', aspect: 3.0 },
@@ -164,7 +165,7 @@ const TRIKE: TrafficKind = {
   ]),
 };
 
-export const sample: TileDef = { id: 'sample', name: 'The sample tile', seed: 7, signs: SIGNS, hidden: true, build };
+export const sample: TileDef = { ...meta, seed: 7, signs: SIGNS, build };
 
 // the default export is what puts a tile on the board: see ../index.ts
 export default sample;

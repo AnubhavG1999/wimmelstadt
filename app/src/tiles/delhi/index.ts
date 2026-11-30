@@ -23,6 +23,7 @@ import { AXIS } from './axis';
 import { KINDS } from './traffic';
 import { flypast } from './flypast';
 import { life } from './life';
+import meta from './meta';
 import * as bazaar from './bazaar';
 import * as centre from './centre';
 import * as east from './east';
@@ -361,6 +362,6 @@ function build(k: Build): TileParts {
   return { routes: ROUTES, parked, heroSpots, kinds: KINDS };
 }
 
-export const delhi: TileDef = { id: 'delhi', name: 'Delhi', seed: 110001, signs: SIGNS, place: { lon: 77.2, lat: 28.6 }, build };
+export const delhi: TileDef = { ...meta, seed: 110001, signs: SIGNS, build };
 
 export default delhi;

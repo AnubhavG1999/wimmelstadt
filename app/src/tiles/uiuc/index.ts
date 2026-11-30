@@ -3,15 +3,13 @@
 
 import type { TileDef } from '../../engine/tile';
 import { buildCity } from './city';
+import meta from './meta';
 import { SIGNS } from './models';
 
 export const uiuc: TileDef = {
-  id: 'uiuc',
-  name: 'Urbana-Champaign',
+  ...meta,
   // the dialling code, not a date
   seed: 217,
-  // the campus, in the middle of Illinois
-  place: { lon: -88.2, lat: 40.1 },
   signs: SIGNS,
   build: buildCity,
 };

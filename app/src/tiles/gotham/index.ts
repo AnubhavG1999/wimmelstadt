@@ -9,17 +9,15 @@
 import type { TileDef } from '../../engine/tile';
 import { buildHatch } from './bristol';
 import { buildGotham } from './city';
+import meta from './meta';
 import { buildShow } from './show';
 import { SIGNS } from './signs';
 
 export const gotham: TileDef = {
-  id: 'gotham',
-  name: 'Gotham City',
+  ...meta,
   // the year of Detective Comics #27
   seed: 1939,
   signs: SIGNS,
-  // the comics put Gotham in New Jersey, and the Atlas of the DC Universe (1990) at about Atlantic City
-  place: { lon: -74.42, lat: 39.36 },
   build: (k) => {
     const parts = buildGotham(k);
     // what moves on the tile besides its traffic, once everything that stands still is built. On the development
