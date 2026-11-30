@@ -63,7 +63,9 @@ export interface Life {
 // ---------------------------------------------------------------------------
 
 /** The most figures the streets hold at once: fans, stewards, police, sellers and visitors. */
-const MAX = 2000;
+const MAX = 2800;
+/** How much heavier the matchday's flows are than the rates below: the collector asked for the streets dense and full of life. */
+const DENSITY = 1.35;
 /** People walk briskly on a matchday, since the day is short: units a second. */
 const PACE = { arrive: 1.6, leave: 1.6, quiet: 1.0, cross: 3.2, run: 2.3 };
 /** One stride, both feet, in units: it sets how fast the legs swing for a pace. */
@@ -2527,8 +2529,13 @@ function start(k: Build): { day(d: DayInfo): void; update(dt: number, time: numb
     }
     // a queue at the club store's door: longer on a quiet day
     for (let q = 0; q < 7; q++) add('visitor', STORE_DOOR.x + (q % 2 ? 0.15 : -0.12), STORE_DOOR.z - 1.0 - q * 0.6, 0, 1, q < 3 ? () => true : (d) => !d.matchday);
-    // drinkers outside The Albert, in knots
-    const knots: [number, number, number][] = [[-17.6, 80.3, 3], [-17.2, 83.0, 4], [-17.5, 85.6, 3]];
+    // drinkers outside The Albert, in knots, and across Walton Breck Road outside The Park, where those
+    // without a ticket stand through the match and jump when Liverpool score
+    const PARK = lotOf('park-pub');
+    const knots: [number, number, number][] = [
+      [-17.6, 80.3, 3], [-17.2, 83.0, 4], [-17.5, 85.6, 3], [-15.4, 81.7, 4], [-15.2, 84.4, 4],
+      [PARK.x0 + 1.6, PARK.z0 - 1.1, 4], [PARK.x0 + 5.2, PARK.z0 - 1.2, 5], [PARK.x0 + 8.8, PARK.z0 - 1.1, 4], [PARK.x1 - 1.6, PARK.z0 - 1.2, 4],
+    ];
     for (const [kx, kz, n] of knots) {
       for (let j = 0; j < n; j++) {
         const a = (j / n) * Math.PI * 2 + kx, x = kx + Math.cos(a) * 0.6, z = kz + Math.sin(a) * 0.6;
@@ -3575,6 +3582,7 @@ function start(k: Build): { day(d: DayInfo): void; update(dt: number, time: numb
       rate = t > 30 ? Math.min(30, 6 + (t - 30) * 1.8) : 0;
     }
     if (day.big) rate *= 1.22;
+    rate *= DENSITY;
     spawnDebt += (rate * dt) / 2.4;
     let guard = 0;
     while (spawnDebt >= 1 && guard++ < 30) {
@@ -3584,7 +3592,15 @@ function start(k: Build): { day(d: DayInfo): void; update(dt: number, time: numb
       spawnGroup(target, outward, kind, pace, size);
     }
     if (spawnDebt > 3) spawnDebt = 3;
-    // visitors on a quiet day, and whoever comes out of the store and the museum
+    // visitors on a quiet day, and whoever comes out of the store and the museum; fewer, and locals, while a match is on
+    const playing = day.part === 'match' && day.phase !== 'walkout' && day.phase !== 'lineup';
+    if (playing) {
+      quietDebt += dt * 0.28;
+      while (quietDebt >= 1) {
+        quietDebt -= 1;
+        spawnGroup(choose(VISITS), false, 'visitor', PACE.quiet, 1 + pick([40, 34, 18, 8]));
+      }
+    }
     if (day.part === 'quiet') {
       quietDebt += dt * 0.45;
       while (quietDebt >= 1) {
@@ -3616,7 +3632,7 @@ function start(k: Build): { day(d: DayInfo): void; update(dt: number, time: numb
       for (let back = 40; back > 0; back -= 0.12) {
         const at = t - back;
         const rate = day.part === 'quiet' ? (at > 30 ? Math.min(30, 6 + (at - 30) * 1.8) : 0) : at < 0 ? 26 : at < 21 ? 32 : 20;
-        debt += (rate * 0.12 * (day.big ? 1.22 : 1)) / 2.6;
+        debt += (rate * 0.12 * (day.big ? 1.22 : 1) * DENSITY) / 2.6;
         if (debt < 1) continue;
         debt -= 1;
         const target = choose(ARRIVALS);
