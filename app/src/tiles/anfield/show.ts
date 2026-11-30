@@ -96,8 +96,11 @@ export function buildShow(k: Build): Show {
     ROAD.since = 0;
   };
 
+  /** Whether this match has kicked off: the road opens at the first kick-off, not at the restarts after goals. */
+  let kickedOff = false;
   const prepare = (): void => {
     days++;
+    kickedOff = false;
     legends = LEGENDS.length >= 11 && days % LEGENDS_EVERY === 0;
     away = visitors();
     const kit = away ? (away[away.atAnfield] ?? away.away) : { shirt: '#f2f2f2', shorts: '#1c2a4a', socks: '#f2f2f2', number: '#1c2a4a' };
@@ -125,7 +128,8 @@ export function buildShow(k: Build): Show {
       calm = 3;
     } else if (e.kind === 'kickoff') {
       feel('seated');
-      if (ROAD.state !== 'open') road('reopening');
+      if (!kickedOff && ROAD.state !== 'open') road('reopening');
+      kickedOff = true;
     } else if (e.kind === 'fulltime') {
       feel('standing');
       calm = 0;
