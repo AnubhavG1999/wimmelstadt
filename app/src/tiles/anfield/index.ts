@@ -15,7 +15,9 @@ import { buildPath } from '../../engine/paths';
 import { clearOfStreets, finishStreets, lampsAlong, street } from '../../engine/roads';
 import type { SignDef } from '../../engine/signs';
 import type { Build, HeroSpot, ParkedSpot, Route, TileDef, TileParts } from '../../engine/tile';
-import { AREAS, GRASS, HERO_SPOTS, LOTS, SEEN, STANDS, STREETS, THINGS } from './plan';
+import { buildPitch } from './pitch';
+import { AREAS, HERO_SPOTS, LOTS, SEEN, STANDS, STREETS, THINGS } from './plan';
+import { buildStands } from './stands';
 
 /** The way the view the tile opens with looks back from: a board that faces it is read square on. */
 const TO_VIEW: [number, number] = [0.669, 0.743];
@@ -30,14 +32,13 @@ function nameSign(id: string, text: string): SignDef {
 }
 
 const SIGNS: SignDef[] = [
-  ...STANDS.map((s) => nameSign(s.id, s.name)),
   ...AREAS.map((a) => nameSign(a.id, a.name)),
   ...LOTS.filter((l, i) => LOTS.findIndex((o) => o.name === l.name) === i).map((l) => nameSign(l.id, l.name)),
   ...THINGS.map((t) => nameSign(t.id, t.name)),
 ];
 
-/** Colours of the blockout: plain, so that nothing is mistaken for what will be built. */
-const STAND = 0xc9c3b9, ROOF = 0xe6e4df, TRUSS = 0xf2f2f0, BRICK = 0xa8705a, PUB = 0x8f3b2e, STORE = 0xcdbfa8;
+/** Colours of what is still blockout: plain, so that nothing is mistaken for what will be built. */
+const BRICK = 0xa8705a, PUB = 0x8f3b2e, STORE = 0xcdbfa8;
 const PAVING: Record<string, number> = {
   'stanley-park': LAWN,
   'anfield-road': 0xc4b4a2,
@@ -53,9 +54,8 @@ function build(k: Build): TileParts {
   const b = k.b;
   ground(k);
 
-  // --- the ground round the stands, and the grass ---
+  // --- the ground round the stands ---
   for (const a of AREAS) area(k, rect(a.x0, a.z0, a.x1, a.z1), PAVING[a.id] ?? 0xc8bfb2);
-  area(k, rect(GRASS.x0, GRASS.z0, GRASS.x1, GRASS.z1), 0x4f9a43, 0.03);
 
   // --- the streets: a U round the ground, with a loop to turn in at each north end ---
   const st = STREETS;
@@ -71,16 +71,9 @@ function build(k: Build): TileParts {
   finishStreets(k);
   lampsAlong(k, path, st.width / 2 + 1.2, 22);
 
-  // --- the stands: a box to the front edge of each roof, and what stands on the roof ---
-  for (const s of STANDS) {
-    b.box(s.x0, 0, s.z0, s.x1, s.fascia, s.z1, STAND);
-    b.box(s.x0 + 0.2, s.fascia, s.z0 + 0.2, s.x1 - 0.2, s.fascia + 0.3, s.z1 - 0.2, ROOF);
-    // the truss: along the front edge on the Kop and the Dalglish Stand, mid-roof on the Main Stand, at the back on the Anfield Road Stand
-    const along = s.faces === 'n' || s.faces === 's', d = 2;
-    const at = s.id === 'main' ? (s.x0 + s.x1) / 2 : s.id === 'anfield-road' ? s.z0 + 6 : s.faces === 'n' ? s.z0 + d : s.x0 + d;
-    if (along) b.box(s.x0 + 2, s.fascia + 0.3, at - d / 2, s.x1 - 2, s.top, at + d / 2, TRUSS);
-    else b.box(at - d / 2, s.fascia + 0.3, s.z0 + 2, at + d / 2, s.top, s.z1 - 2, TRUSS);
-  }
+  // --- the stands, and the pitch with everything round it ---
+  buildStands(k);
+  buildPitch(k);
 
   // --- the buildings round the ground ---
   for (const l of LOTS) b.box(l.x0, 0, l.z0, l.x1, l.h, l.z1, l.id === 'albert' || l.id === 'park-pub' ? PUB : l.id === 'store' ? STORE : BRICK);
@@ -90,7 +83,6 @@ function build(k: Build): TileParts {
 
   // --- name boards over everything, facing the view ---
   const label = (id: string, x: number, y: number, z: number, h = 2.2): number => k.sign(boardOf(id), x, y, z, TO_VIEW[0], TO_VIEW[1], h, 40);
-  for (const s of STANDS) label(s.id, (s.x0 + s.x1) / 2, s.top + 2.5, (s.z0 + s.z1) / 2, 3);
   for (const a of AREAS) label(a.id, (a.x0 + a.x1) / 2, 2.5, (a.z0 + a.z1) / 2, 1.6);
   const named = new Set<string>();
   for (const l of LOTS) {
