@@ -72,7 +72,17 @@ export interface Route {
   hump?: Hump;
   /** Whether a hero may drive here. It may, unless this says no. */
   heroes?: boolean;
+  /** Places where its vehicles wait while the place is shut: a crossing, or a street closed for a while. */
+  stops?: Stop[];
 }
+
+/**
+ * A place on a route where its vehicles stop while it is shut, as at a
+ * crossing or a police line. (x, z) is on the lane the stop holds; a vehicle
+ * stops with its nose there. One that is too near to stop when it shuts goes
+ * on through, as it would on amber, so the road beyond is clear soon after.
+ */
+export interface Stop { x: number; z: number; shut(): boolean }
 
 /** Where a plain vehicle stands parked. */
 export interface ParkedSpot {
@@ -196,15 +206,17 @@ export interface Build {
   mirrors: boolean;
 }
 
-export interface TileDef {
+/**
+ * What the page knows of a tile before the tile's code is fetched: enough to
+ * deal it onto the board, to show it in the picker and to pin it on the map on
+ * the desk. It is the default export of the `meta.ts` in the tile's folder.
+ * See ../tiles/index.ts.
+ */
+export interface TileMeta {
   /** Its name in addresses and in code, such as `north-america`. */
   id: string;
   /** Its name for people. */
   name: string;
-  /** Seeds `rand`. */
-  seed: number;
-  /** Every sign the tile hangs. */
-  signs: SignDef[];
   /** Left off the board unless it is asked for by name. */
   hidden?: boolean;
   /**
@@ -216,5 +228,17 @@ export interface TileDef {
    * sea. `words` are lettered beside it.
    */
   place?: { lon: number; lat: number; land?: [number, number][]; words?: string };
+}
+
+/**
+ * A tile whole: what the page knows of it beforehand, and what builds it. It
+ * is the default export of the `index.ts` in the tile's folder, which takes the
+ * fields of its `TileMeta` from the `meta.ts` beside it.
+ */
+export interface TileDef extends TileMeta {
+  /** Seeds `rand`. */
+  seed: number;
+  /** Every sign the tile hangs. */
+  signs: SignDef[];
   build(k: Build): TileParts;
 }

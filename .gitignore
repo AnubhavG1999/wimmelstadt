@@ -10,6 +10,9 @@ dist/
 # Pictures taken to check work in progress: wimmel.shot('check-...')
 app/screenshots/check-*.jpg
 
+# Reference pictures pulled from the web to build from. They are other people's pictures and are never published.
+references/
+
 # Each session's own way of starting the app, and the worktrees sessions work in
 .claude/launch.json
 .claude/worktrees/

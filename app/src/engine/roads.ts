@@ -394,7 +394,7 @@ export function finishStreets(k: Build): void {
  * middle. Call it after every street has been laid: no lamp is put where it
  * would stand in another street.
  */
-export function lampsAlong(k: Build, path: Path, off: number, every = 22): void {
+export function lampsAlong(k: Build, path: Path, off: number, every = 22, skip?: (x: number, z: number) => boolean): void {
   const streets = laidOn(k);
   const blocked = (x: number, z: number): boolean => streets.some((s) => {
     if (s.path === path) return false;
@@ -407,7 +407,7 @@ export function lampsAlong(k: Build, path: Path, off: number, every = 22): void 
     const f = acrossAt(path, (i + 0.5) * (every / 2));
     const side = i % 2 ? 1 : -1;
     const x = f.x + f.rx * off * side, z = f.z + f.rz * off * side;
-    if (x < k.board.x0 + 1 || x > k.board.x1 - 1 || z < k.board.z0 + 1 || z > k.board.z1 - 1 || blocked(x, z)) continue;
+    if (x < k.board.x0 + 1 || x > k.board.x1 - 1 || z < k.board.z0 + 1 || z > k.board.z1 - 1 || blocked(x, z) || skip?.(x, z)) continue;
     // its arm reaches back over the street
     k.lamp(x, z, Math.atan2(-f.rz * side, -f.rx * side), f.y);
   }

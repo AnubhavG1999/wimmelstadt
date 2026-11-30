@@ -32,7 +32,7 @@ It is deliberately not a collection manager: no prices, no wish lists, no checkl
 | Research | Kept for the tiles on the board, with sources: what stands in each place, and what was and was not checked. A new tile is researched when its turn comes. See [docs/districts/research](docs/districts/research). |
 | A first attempt at the city | Built and set aside: one continuous island of 23 districts. Beside the prototype its density and its layout did not hold up. It is kept in the repository's history. |
 | A first try at tiles | Built and set aside: two larger tiles, blocked out side by side. Beside the prototype they were too thinly filled. It is kept in the repository's history. |
-| The city | Ten tiles are built: North America, Japan, Hong Kong, Europe, Delhi, Urbana-Champaign, Westeros, Blackwater Bay, the Iron Rain and Gotham City. Nine of them stand together on the board at a time, and more are to come. See [app](app), [0009](docs/adr/0009-a-city-of-hand-built-tiles.md), [0010](docs/adr/0010-the-tiles-stand-together-on-a-table.md) and [0012](docs/adr/0012-the-board-holds-nine-tiles-at-a-time.md). |
+| The city | Eleven tiles are built: North America, Japan, Hong Kong, Europe, Delhi, Urbana-Champaign, Westeros, Blackwater Bay, the Iron Rain, Gotham City and Anfield. Nine of them stand together on the board at a time, and more are to come. See [app](app), [0009](docs/adr/0009-a-city-of-hand-built-tiles.md), [0010](docs/adr/0010-the-tiles-stand-together-on-a-table.md) and [0012](docs/adr/0012-the-board-holds-nine-tiles-at-a-time.md). |
 | Heroes | Fifteen: the black Countach from the generator trial, and fourteen more made from Mini GT's own pictures and finished by hand, each with a party trick of its own. They drive in the published city for whoever has the collector's PIN. See [0011](docs/adr/0011-the-heroes-sit-behind-a-pin.md). The pipeline that makes a hero from the phone is not built. |
 | Music | Begun. A big screen on every tile shows what is playing on Spotify, through a link made with the listener's own account, and a picture of its own when nothing is. A device is linked from the Music row of the options. Steering the music is not built. |
 
@@ -42,7 +42,7 @@ The order of building is: this prototype, then the city, then the pipeline that 
 
 The city is made of tiles. A tile is one district on a board of its own, built by hand, lot by lot, until nothing in it is filler. It is the size of the look prototype's board, because that board turned out to be the right size: small enough that its landmarks stand shoulder to shoulder, with roads squeezed between them and streets passing underneath. Each tile stands on its own base, like a model on a table, with its name on a brass plate. The tiles stand together on one table, edge to edge, and that table is the board.
 
-Ten tiles are built, each to the same [page for tile builders](docs/building-a-tile.md). Each keeps notes in its own folder: what stands on it, the liberties taken with the real place, and every real name on a sign.
+Eleven tiles are built, each to the same [page for tile builders](docs/building-a-tile.md). Each keeps notes in its own folder: what stands on it, the liberties taken with the real place, and every real name on a sign.
 
 ### North America
 
@@ -194,6 +194,23 @@ The East End at night: River Street's towers, the Bowery under the railway, and 
 
 See its [notes](app/src/tiles/gotham/NOTES.md).
 
+### Anfield
+
+Liverpool Football Club's ground, filling its tile at about half the other tiles' scale, so that the whole of it fits: the Kop at the south end under its steel, the Main Stand with its arched truss on lattice towers and its white roof folded down over brick, the Sir Kenny Dalglish Stand with its girder along the roof, and the rebuilt Anfield Road Stand. Round it are Walton Breck Road with The Albert and the club store, the Shankly and Paisley statues, the Paisley Gateway and the Shankly Gates, 97 Avenue with the Hillsborough Memorial, Forever 20 and Forever Bound, a strip of Stanley Park, and terraces of houses with the murals on their gables. The tile lives by its matchdays, one about every four and a half minutes. Forty-two thousand supporters fill the stands; the police close Walton Breck Road and the crowd fills it; the teams walk out to scarves, flags and the great flag passed over the Kop; a match is played against each Premier League club in turn, in the kit it wears at Anfield, with the Legends every sixth; and the crowd goes home. On the derby and against the great rivals the Kop holds up a mosaic of cards and red smoke rises in the street. On a quiet day mowers stripe the pitch and a tour goes round, and on a quiet night the grow lights are out. By the collector's decision this one tile carries the club's own crest and Liver bird: [0013](docs/adr/0013-a-tile-may-carry-real-marks-and-portray-real-people.md) says why.
+
+| | |
+| --- | --- |
+| ![A football ground filling a tile, seen from above: four stands with white roofs round a striped pitch, an arched steel truss over the far stand, a grid of steel over the near one, red banners along its brick back, crowds in the streets, a car park at the right and rows of brick houses along two edges](app/screenshots/anfield.jpg) | ![The same ground at night: the crowd lit under the floodlights, red and white beams crossing over the pitch, lit windows along the stands and the houses, and headlights in the streets](app/screenshots/anfield-night.jpg) |
+| Anfield as the teams walk out on derby day. | A night match, with the light show at the walk-out. |
+| ![Two stands from the south-west: at the left a tall stand of brick and glass with red frames under a white roof that folds down over its end, an arched truss along it and a lattice tower at its corner; at the right a lower stand with a grid of steel over its roof and red banners on its brick back; a low store and a pub before them](app/screenshots/anfield-kop.jpg) | ![A street closed to cars and full of people in red, with puffs of red smoke over them, a zebra crossing, a statue with its arms spread before a brick tower with a crest, red banners on the stand behind, a pub at the left and brick houses with murals in front](app/screenshots/anfield-streets.jpg) |
+| The Main Stand and the Kop from the south-west. | Walton Breck Road closed and full on derby day, with red smoke over the crowd. |
+
+![One end of the ground from over the pitch: a full stand of people in red with flags, a long flag in red, white and yellow chequers held over their heads, banners along the wall in front of them, a goal, stewards in orange along the boards, and steel trusses over the roof](app/screenshots/anfield-kop-display.jpg)
+
+The Kop at the walk-out: the great flag passing over it, its flags and its banners.
+
+See its [notes](app/src/tiles/anfield/NOTES.md).
+
 ### The board
 
 | | |
@@ -201,7 +218,7 @@ See its [notes](app/src/tiles/gotham/NOTES.md).
 | ![The whole board at night, nine lit tiles on a dark table, with beams of light rising from one of them and a clear dome glowing over a city at the front](app/screenshots/board-night.jpg) | ![The whole board under snow, with flakes falling and every roof white](app/screenshots/board-snow.jpg) |
 | The board at night. | Snow. |
 
-The board has nine places, in three rows of three, and it stays that size however many tiles are built: [0012](docs/adr/0012-the-board-holds-nine-tiles-at-a-time.md) says why. Each time the page loads, nine tiles are dealt onto it by chance, so that whoever opens it finds a board they have not seen. Ten tiles are built, so every load leaves one of them in the box, where it waits for another load. The key with nine squares, beside the dial, opens the picker. It shows the table from above with a postcard of each tile, and there anybody can drag a tile to another place, bring one in from the box, deal afresh, or have their device keep the board they have set. These pictures show the tiles in the order they were built, which `?order=fixed` gives: North America, Japan and Hong Kong at the back, Europe, Delhi and Urbana-Champaign in the middle, and Westeros, Blackwater Bay and the Iron Rain at the front. Gotham City, the tenth, is in the box in that order. Most of the tiles' own pictures were taken before the Iron Rain joined them, whose fleet hangs over whatever stands behind it. [0010](docs/adr/0010-the-tiles-stand-together-on-a-table.md) says why the tiles are joined like this. How a hero will get from one tile to the next is not decided yet: for now each hero is put on a tile at random whenever the page loads.
+The board has nine places, in three rows of three, and it stays that size however many tiles are built: [0012](docs/adr/0012-the-board-holds-nine-tiles-at-a-time.md) says why. Each time the page loads, nine tiles are dealt onto it by chance, so that whoever opens it finds a board they have not seen. Eleven tiles are built, so every load leaves two of them in the box, where they wait for another load. The key with nine squares, beside the dial, opens the picker. It shows the table from above with a postcard of each tile, and there anybody can drag a tile to another place, bring one in from the box, deal afresh, or have their device keep the board they have set. These pictures show the tiles in the order they were built, which `?order=fixed` gives: North America, Japan and Hong Kong at the back, Europe, Delhi and Urbana-Champaign in the middle, and Westeros, Blackwater Bay and the Iron Rain at the front. Gotham City, the tenth, and Anfield, the eleventh, are in the box in that order. Most of the tiles' own pictures were taken before the Iron Rain joined them, whose fleet hangs over whatever stands behind it. [0010](docs/adr/0010-the-tiles-stand-together-on-a-table.md) says why the tiles are joined like this. How a hero will get from one tile to the next is not decided yet: for now each hero is put on a tile at random whenever the page loads.
 
 Two other forms of the city were built first and set aside. One was a continuous island with a coast, rivers and mountains. It was too large to build by hand, so the ground between its landmarks was filled with ordinary buildings made by rule, and it looked empty where the prototype looks full. The other was a pair of larger tiles joined by an avenue, which thinned out in the same way. Both are kept only in the repository's history, and [0009](docs/adr/0009-a-city-of-hand-built-tiles.md) records them.
 
@@ -248,10 +265,10 @@ Famous landmarks stand in the city as toy versions of themselves, each on the ti
 | --- | --- |
 | [docs/brief.md](docs/brief.md) | The agreed design, in full. Start here. |
 | [CONTEXT.md](CONTEXT.md) | The glossary: what a diecast, a hero, a casting, a tile, the board and the rest mean here. |
-| [docs/adr](docs/adr) | Twelve short records of decisions that would be hard to undo, each with its reason. |
+| [docs/adr](docs/adr) | Thirteen short records of decisions that would be hard to undo, each with its reason. |
 | [docs/building-a-tile.md](docs/building-a-tile.md) | The page for whoever builds a tile: what a tile is, the kit, the checks, and what the earlier tiles taught their builders. |
 | [docs/districts/research](docs/districts/research) | The research notes behind the tiles on the board: what stands where, what it looks like, and what was and was not checked. |
-| [app](app) | The real app, built with three.js: an engine, and a folder for each tile. So far ten tiles. |
+| [app](app) | The real app, built with three.js: an engine, and a folder for each tile. So far eleven tiles. |
 | [app/src/engine/room](app/src/engine/room) | The collector's room round the table: the desk, the map on it with a pin for each tile, and the room the desk stands in. |
 | [app/src/music](app/src/music) | The link to Spotify, which puts what is playing on the big screens of the city. |
 | [supabase](supabase) | The backend's database, as the changes that made it: the heroes, the store for their models, and who may see them. |
@@ -272,4 +289,4 @@ Then open http://localhost:5187. The look prototype runs the same way from `prot
 
 This is a personal hobby project. Hot Wheels, Mini GT, Tarmac Works, TINY, Goodyear, Tomica, Advan, Michelin and Pirelli are trademarks of their owners. Their names appear here and on a few signs in the city as a nod from a fan, in plain lettering and without their logos. This project is not affiliated with or endorsed by any of them.
 
-The same goes for the places. Real buildings, clubs, circuits and businesses are named as a visitor would name them, without logos or crests, and each is drawn as a toy in the project's own hand. Westeros is the world of George R. R. Martin's *A Song of Ice and Fire*. It appears here as a fan's homage after the books' descriptions, not for sale, and with no connection to the author, his publishers or the makers of the television series.
+The same goes for the places. Real buildings, clubs, circuits and businesses are named as a visitor would name them, without logos or crests, and each is drawn as a toy in the project's own hand. The one exception is the Anfield tile, which by the collector's decision carries Liverpool Football Club's crest and Liver bird, drawn by hand as a supporter's tribute: [0013](docs/adr/0013-a-tile-may-carry-real-marks-and-portray-real-people.md) says why. They are the club's marks. Its players and managers, and the Premier League's clubs in their colours, appear there as any supporter knows them. This project is not affiliated with or endorsed by Liverpool Football Club, the Premier League, or any club or person shown. Westeros is the world of George R. R. Martin's *A Song of Ice and Fire*. It appears here as a fan's homage after the books' descriptions, not for sale, and with no connection to the author, his publishers or the makers of the television series.

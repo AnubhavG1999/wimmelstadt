@@ -20,5 +20,5 @@ We chose this because the whole board is drawn at once, so every tile that was a
 - A new board is set by loading the page afresh. The city is built once, when the page opens, and its tiles do not change places while it runs, so setting the board takes as long as opening the page does.
 - A board that a device keeps is kept on that device alone, and it names its tiles: a tile that is added later stays in that device's box until it is put on the board there.
 - Each tile needs a postcard, a small picture that stands for it in the picker. A tile without one is shown as bare felt with its name.
-- Not built yet: fetching only the nine tiles that are dealt. Every tile's code arrives in one piece, which is the right size while nine are built and will not be when there are more.
+- Only the tiles that are dealt are fetched, since 30 November 2026. The page knows every tile by a small `meta.ts` in its folder, which is enough to deal the board, fill the picker and pin the map on the desk, and each tile's code is a script of its own, fetched when the tile is dealt: see `app/src/tiles/index.ts`.
 - Not decided: whether a link can carry a board, so that one person can show theirs to another. `?tiles=` in the address does that today, for whoever knows the tiles' ids.

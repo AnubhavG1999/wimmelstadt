@@ -221,5 +221,20 @@ export default defineConfig({
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 1200,
+    rolldownOptions: {
+      output: {
+        // Everything the page needs before any tile is built goes into one shared
+        // script: three.js, the engine, the controls, and what the page knows of
+        // every tile. Each tile is a script of its own, fetched when it is dealt
+        // (src/tiles/index.ts), and so is whatever only tiles use. main.ts, and
+        // index.html, which would bring main.ts in with it, are kept out of the
+        // shared script: main.ts waits for the tiles before it goes on, and a tile
+        // that took anything from main.ts's own script would wait for main.ts in
+        // turn, so that neither would ever finish.
+        codeSplitting: {
+          groups: [{ name: 'shared', tags: ['$initial'], test: (id) => !/[\\/](index\.html|src[\\/]main\.ts)$/.test(id) }],
+        },
+      },
+    },
   },
 });

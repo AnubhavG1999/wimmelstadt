@@ -24,8 +24,11 @@ Every tile stands on a base of its own, with its name on a brass plate on each s
 | Blackwater Bay | 63 | *Fire & Blood*, after the books: King's Landing with the Dragonpit whole, Dragonstone and the Dragonmont, Driftmark and High Tide, and ten great dragons, each with a home and moments of its own. | [NOTES.md](src/tiles/blackwater-bay/NOTES.md) |
 | The Iron Rain | 49 | *Golden Son*, after the books: a dome of Mars with Agea under its shield, eleven warships overhead, a Rain of starShells that never stops, and twenty-five figures of the saga in thirteen small stories. | [NOTES.md](src/tiles/red-rising/NOTES.md) |
 | Gotham City | 54 | Batman's city, after DC's comics: Old Gotham on its terraces under Wayne Tower, the East End and its docks across the Sprang, Wayne Manor on its cliff with the Batcave behind a waterfall, Arkham on its island, an elevated railway, fifty-eight named figures in thirty-four small stories, and a Batmobile of the collector's own design. | [NOTES.md](src/tiles/gotham/NOTES.md) |
+| Anfield | 14, and a match about every four and a half minutes | Liverpool Football Club's ground, at half the other tiles' scale so that it fits: four stands with forty-two thousand in them, a matchday against every Premier League club in turn, Walton Breck Road closed and filled by the crowd, murals on the terraces' gables, and the memorials on 97 Avenue. By the collector's decision it carries the club's crest. | [NOTES.md](src/tiles/anfield/NOTES.md) |
 
 A tile's notes list what stands on it, the liberties taken with the real place, every real name on a sign and how it was checked, and what its builder learned.
+
+The page fetches a tile's code only when the tile is dealt onto the board. What it knows of a tile beforehand is the `meta.ts` in the tile's folder: its name, its place on the map and whether it is hidden. So the two tiles left in the box cost nothing, and a board of nine fetches between 1.1 and 1.5 MB compressed, with the engine and the room.
 
 Two things are true of every tile:
 
@@ -155,7 +158,6 @@ The same handle, `wimmel`, has more:
 
 - No road joins two tiles, and a hero does not travel from one to the next.
 - The board is set by loading the page afresh. The tiles do not change places before the eyes.
-- Every tile's code arrives in one piece, whichever nine are dealt. With ten built, the script is 3.6 MB, 1.3 MB compressed, and the share of whichever tile is left in the box is fetched for nothing.
 - Vehicles follow fixed loops. They do not choose a way or turn at a junction, and where two loops share a lane they merge. Real driving comes with the road network.
 - There is no roster, no card and no bench. The one hero was carried through by hand.
 - Nothing has a name on screen but the tile in view and the places on the map.
