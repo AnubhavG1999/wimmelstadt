@@ -593,27 +593,34 @@ function gateway(k: Build): void {
   }
   k.lights.push({ x: cx, z: z + 1.6, r: 6, color: '#ffe6bf', k: 0.45 });
 
-  // the two leaves: bars whose tops rise towards the middle, with rails at the foot, the waist and the shoulder
+  // the two leaves: bars whose tops rise towards the middle, with rails at the foot, the waist and the shoulder.
+  // They stand open, each swung a quarter turn into the forecourt on the pier it hangs from, as on a matchday,
+  // so that the crowd comes in through the gateway (life.ts). Each is drawn as if shut, about its hinge.
   const topAt = (x: number): number => m(2.25) + m(0.72) * Math.pow(Math.max(0, 1 - Math.abs(x - cx) / half), 1.6);
   for (const s of [-1, 1]) {
+    const hinge = cx + s * half, open = s < 0 ? -Math.PI / 2 : Math.PI / 2;
     const lo = Math.min(cx + s * 0.015, cx + s * (half - 0.01)), hi = Math.max(cx + s * 0.015, cx + s * (half - 0.01));
-    for (const y of [m(0.1), m(0.55), m(1.85)]) b.box(lo, y, z - 0.03, hi, y + 0.05, z + 0.03, IRON, { faces: 'NSTB' });
-    const n = 10;
-    for (let i = 0; i <= n; i++) {
-      const x = lo + ((hi - lo) * i) / n, r = i === 0 || i === n ? 0.03 : 0.018;
-      b.box(x - r, m(0.1), z - r, x + r, topAt(x), z + r, IRON, { faces: 'NESW' });
-    }
-    for (let i = 0; i < 4; i++) {
-      const xa = lo + ((hi - lo) * i) / 4, xb = lo + ((hi - lo) * (i + 1)) / 4;
-      b.beam([xa, topAt(xa), z], [xb, topAt(xb), z], 0.03, 0.03, IRON);
-    }
-    // the ring in each leaf, with four white balls round it, and its shield
     const ex = cx + s * m(0.77), ey = m(1.52), er = m(0.28);
-    roundel(b, [ex, ey, z + 0.035], er, 'S', IRON, {}, 10);
-    roundel(b, [ex, ey, z - 0.035], er, 'N', IRON, {}, 10);
-    for (const [dx, dy] of [[er, 0], [-er, 0], [0, er], [0, -er]]) b.box(ex + dx - 0.04, ey + dy - 0.04, z - 0.04, ex + dx + 0.04, ey + dy + 0.04, z + 0.04, WHITE, { faces: 'NESWTB' });
-    if (s < 0) k.sign('walton-hetton', ex, ey, z + 0.07, 0, 1, m(0.44), m(0.4));
-    else shield(b, ex, ey, z + 0.06, m(0.36), m(0.44), 1, WHITE);
+    b.moved(hinge, 0, z, open, () => {
+      const X = (x: number): number => x - hinge;
+      for (const y of [m(0.1), m(0.55), m(1.85)]) b.box(X(lo), y, -0.03, X(hi), y + 0.05, 0.03, IRON, { faces: 'NSTB' });
+      const n = 10;
+      for (let i = 0; i <= n; i++) {
+        const x = lo + ((hi - lo) * i) / n, r = i === 0 || i === n ? 0.03 : 0.018;
+        b.box(X(x) - r, m(0.1), -r, X(x) + r, topAt(x), r, IRON, { faces: 'NESW' });
+      }
+      for (let i = 0; i < 4; i++) {
+        const xa = lo + ((hi - lo) * i) / 4, xb = lo + ((hi - lo) * (i + 1)) / 4;
+        b.beam([X(xa), topAt(xa), 0], [X(xb), topAt(xb), 0], 0.03, 0.03, IRON);
+      }
+      // the ring in each leaf, with four white balls round it, and its shield
+      roundel(b, [X(ex), ey, 0.035], er, 'S', IRON, {}, 10);
+      roundel(b, [X(ex), ey, -0.035], er, 'N', IRON, {}, 10);
+      for (const [dx, dy] of [[er, 0], [-er, 0], [0, er], [0, -er]]) b.box(X(ex) + dx - 0.04, ey + dy - 0.04, -0.04, X(ex) + dx + 0.04, ey + dy + 0.04, 0.04, WHITE, { faces: 'NESWTB' });
+      if (s > 0) shield(b, X(ex), ey, 0.06, m(0.36), m(0.44), 1, WHITE);
+    });
+    // the west leaf's arms of Hetton-le-Hole, turned with it: its face to the street now looks east, across the way in
+    if (s < 0) k.sign('walton-hetton', hinge + 0.07, ey, z - (ex - hinge), 1, 0, m(0.44), m(0.4));
   }
 
   // the arch, from the frame over one pier to the frame over the other, and the post up the middle
@@ -1151,7 +1158,8 @@ function square(k: Build): void {
  */
 export const CRESTS = [
   { id: 'store-front', x: CHAMPIONS.x - 0.5, y: m(2.45), z: STORE.z1 - 2.1 + 0.03, nx: 0, nz: 1, h: m(2.6) },
-  { id: 'gateway', x: GATEWAY.x + m(0.77), y: m(1.52), z: RAIL_Z + 0.06, nx: 0, nz: 1, h: m(0.44) },
+  // in the east leaf, which stands open: its face to the street now looks west, across the way in
+  { id: 'gateway', x: GATEWAY.x + GATE.half - 0.06, y: m(1.52), z: RAIL_Z + m(0.77) - GATE.half, nx: -1, nz: 0, h: m(0.44) },
   { id: 'store-door', x: CHAMPIONS.x + m(6.5) + 4.95 + 1.3, y: m(3.3), z: STORE.z0 - 0.15, nx: 0, nz: -1, h: m(0.54) },
 ];
 
