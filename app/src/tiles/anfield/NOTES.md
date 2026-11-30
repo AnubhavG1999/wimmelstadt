@@ -31,6 +31,8 @@ On the map that followed, he accepted the builder's picks:
 - Alroy Road is brought in to run along the board's west edge, beside a narrowed 97 Avenue, so that the traffic has a way down the west side.
 - Walton Breck Road is drawn straight and parallel to the Kop. In life it runs at about 20 degrees to the Kop's back wall.
 - The terraces across Walton Breck Road and along Skerries Road are brought in to the board's edge.
+- Forever Bound faces north, across Anfield Road to the park. In life its face looks across the walking route; facing the stand here, the Anfield Road Stand's roof would hide it from every view.
+- The Hillsborough Memorial stands against the Main Stand's podium on 97 Avenue, near the middle of the stand, as in the 2022 photograph; the deep recess of 2019 is not drawn.
 
 ## Care
 
@@ -38,6 +40,10 @@ On the map that followed, he accepted the builder's picks:
 - No song's or chant's words are written anywhere on the tile: a song is named by its title, and no more.
 - Nothing political is shown, on a banner or anywhere else.
 - Players appear as the public knows them on the pitch: no injuries, controversies or private lives.
+
+## For the engine
+
+- **A mark fixed on a wall with nothing round it.** The engine's signs are opaque boards drawn in their own colour, so a crest on brick shows as a panel. `decal` in `marks.ts` draws a canvas with a transparent ground on a quad of its own (a mesh per mark, in `k.group`).
 
 ## The work so far
 

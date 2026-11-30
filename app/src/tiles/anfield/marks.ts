@@ -35,7 +35,7 @@ let birdPath: Path2D | null = null;
 const birdOutline = (): Path2D => (birdPath ??= new Path2D(PATH));
 
 /** The Liver bird, `h` high with its top left corner at (x, y), alone or with L.F.C. under it. Its width is about 0.7 of its height. */
-function bird(ctx: CanvasRenderingContext2D, x: number, y: number, h: number, color: string, letters = false): void {
+export function bird(ctx: CanvasRenderingContext2D, x: number, y: number, h: number, color: string, letters = false): void {
   const tall = letters ? BIRD_FULL : BIRD_H, s = h / tall;
   ctx.save();
   ctx.translate(x, y);
@@ -52,7 +52,7 @@ function bird(ctx: CanvasRenderingContext2D, x: number, y: number, h: number, co
 const birdWidth = (h: number): number => (h * BIRD_W) / BIRD_H;
 
 /** Text set to fit a width, centred on (x, y). */
-function fitText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, maxW: number, size: number, font: string, fill: string, stroke?: { color: string; width: number }): void {
+export function fitText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, maxW: number, size: number, font: string, fill: string, stroke?: { color: string; width: number }): void {
   let px = size;
   ctx.font = `bold ${px}px ${font}`;
   while (ctx.measureText(text).width > maxW && px > 4) ctx.font = `bold ${--px}px ${font}`;
@@ -351,7 +351,7 @@ export const MARK_SIGNS: SignDef[] = [
  * boards, which would show as a panel on the brick; this is the tile's own
  * (see "For the engine" in NOTES.md).
  */
-function decal(k: Build, px: [number, number], draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void, x: number, y: number, z: number, nx: number, nz: number, height: number): void {
+export function decal(k: Build, px: [number, number], draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void, x: number, y: number, z: number, nx: number, nz: number, height: number): void {
   const canvas = document.createElement('canvas');
   canvas.width = px[0];
   canvas.height = px[1];

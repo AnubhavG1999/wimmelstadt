@@ -16,6 +16,7 @@ import { clearOfStreets, finishStreets, lampsAlong, street } from '../../engine/
 import type { SignDef } from '../../engine/signs';
 import type { Build, HeroSpot, ParkedSpot, Route, TileDef, TileParts } from '../../engine/tile';
 import { MARK_SIGNS, hangMarks } from './marks';
+import { buildMemorials } from './memorials';
 import { MODEL_FILES } from './models';
 import { buildPitch } from './pitch';
 import { AREAS, HERO_SPOTS, LOTS, SEEN, STANDS, STREETS, THINGS } from './plan';
@@ -34,7 +35,7 @@ function nameSign(id: string, text: string): SignDef {
 }
 
 /** The lots and things that a file of models builds, and the scoreboard, which the pitch builds: the blockout leaves these out. */
-const CLAIMED = new Set<string>(['scoreboard', ...MODEL_FILES.flatMap((f) => [...f.lots, ...f.things])]);
+const CLAIMED = new Set<string>(['scoreboard', 'hillsborough', 'forever-20', 'forever-bound', ...MODEL_FILES.flatMap((f) => [...f.lots, ...f.things])]);
 
 const SIGNS: SignDef[] = [
   ...LOTS.filter((l, i) => !CLAIMED.has(l.id) && LOTS.findIndex((o) => o.name === l.name) === i).map((l) => nameSign(l.id, l.name)),
@@ -81,6 +82,7 @@ function build(k: Build): TileParts {
   buildStands(k);
   buildPitch(k);
   hangMarks(k);
+  buildMemorials(k);
 
   // --- what stands round the ground: each file of models builds its own lots and things ---
   for (const f of MODEL_FILES) {
