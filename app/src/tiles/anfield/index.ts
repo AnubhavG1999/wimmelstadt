@@ -24,7 +24,7 @@ import { buildPitch } from './pitch';
 import { buildShow } from './show';
 import { KINDS } from './traffic';
 import { AREAS, HERO_SPOTS, LOTS, PARKING, SEEN, STANDS, STREETS, THINGS } from './plan';
-import { buildStands } from './stands';
+import { CLAD, CLAD_WHITE, buildStands } from './stands';
 
 /** The way the view the tile opens with looks back from: a board that faces it is read square on. */
 const TO_VIEW: [number, number] = [0.669, 0.743];
@@ -61,7 +61,20 @@ const PAVING: Record<string, number> = {
   'south-corner': 0xb9b2a7,
 };
 
+/**
+ * Which walls are brick and which are sheeted cladding, by their colour (see
+ * `dress` in engine/geo.ts): the two claddings of the stands, and every
+ * red-brown that the stands, the houses, the pubs and the walls are built of.
+ * The reds of paint, seats and lights are too pure to be taken for brick.
+ */
+function dress(hex: number): number {
+  if (hex === CLAD || hex === CLAD_WHITE) return 2;
+  const r = hex >> 16, g = (hex >> 8) & 255, b = hex & 255;
+  return r >= 0x78 && r <= 0xb0 && g >= 0x38 && g <= 0x60 && b >= 0x28 && b <= 0x48 && r > g * 1.6 ? 1 : 0;
+}
+
 function build(k: Build): TileParts {
+  k.b.dress = dress;
   const b = k.b;
   ground(k);
 

@@ -46,6 +46,15 @@ export class GeoBuilder {
   private c = new THREE.Color();
   /** Where everything that is added now is turned and moved to: see `moved`. */
   private tf: { yaw: number; x: number; y: number; z: number } | null = null;
+  /**
+   * A tile may dress its walls by their colour: it says of a colour that it is
+   * brick (1) or sheeted cladding (2), and every upright face of that colour
+   * added from then on is drawn so by the city material, with courses or ribs
+   * that show close up and a mottle that shows from afar. The face's window
+   * kind carries it, as ten times this.
+   */
+  dress: ((hex: number) => number) | null = null;
+  private dressed = { r: -1, g: -1, b: -1, as: 0 };
 
   get triangles(): number {
     return this.pos.length / 9;
@@ -92,7 +101,16 @@ export class GeoBuilder {
     }
     this.col.push(this.c.r, this.c.g, this.c.b);
     this.wall.push(wu, wv, L, seed);
-    this.win.push(w.cell, w.storey, w.lit, w.kind);
+    let kind = w.kind;
+    if (this.dress) {
+      const d = this.dressed, c = this.c;
+      if (d.r !== c.r || d.g !== c.g || d.b !== c.b) {
+        d.r = c.r; d.g = c.g; d.b = c.b;
+        d.as = this.dress(c.getHex());
+      }
+      kind += 10 * d.as;
+    }
+    this.win.push(w.cell, w.storey, w.lit, kind);
     this.uv.push(uv[0], uv[1]);
   }
 

@@ -194,6 +194,37 @@ export function makeCityMaterial(look: TileLook): THREE.MeshToonMaterial {
       {
         float cell = vWin.x;
         float kind = vWin.w;
+        // A wall the tile has dressed (GeoBuilder.dress): brick, with its courses and the odd darker
+        // brick close up and a mottle from afar, or sheeted cladding, with its ribs and joints.
+        float dressed = floor(kind / 10.0 + 0.01);
+        kind -= dressed * 10.0;
+        if (dressed > 0.5 && abs(vWNrm.y) < 0.6) {
+          vec2 along = normalize(vec2(-vWNrm.z, vWNrm.x) + 1e-5);
+          vec2 wp = vec2(dot(vWPos.xz, along), vWPos.y);
+          if (dressed < 1.5) {
+            float mottle = vnoise(wp * 0.33) * 0.6 + vnoise(wp * 1.25 + 7.3) * 0.4;
+            vec3 base = diffuseColor.rgb * (0.9 + 0.2 * mottle);
+            vec2 q = wp / vec2(0.64, 0.21);
+            vec2 qa = fwidth(q);
+            q.x += 0.5 * mod(floor(q.y), 2.0);
+            vec2 id = floor(q), f = fract(q);
+            float tone = hash21(id);
+            float bed = 1.0 - smoothstep(0.07 - qa.y, 0.07 + qa.y, min(f.y, 1.0 - f.y));
+            float head = 1.0 - smoothstep(0.028 - qa.x, 0.028 + qa.x, min(f.x, 1.0 - f.x));
+            vec3 brick = base * (0.84 + 0.3 * tone) * vec3(1.0 + 0.05 * (tone - 0.5), 1.0, 1.0 - 0.06 * (tone - 0.5));
+            vec3 joint = mix(base, vec3(0.62, 0.58, 0.52), 0.45);
+            float near = 1.0 - smoothstep(0.2, 0.52, max(qa.x, qa.y));
+            diffuseColor.rgb = mix(base, mix(brick, joint, max(bed, head) * 0.85), near);
+          } else {
+            vec2 q = wp / vec2(3.4, 0.44);
+            vec2 qa = fwidth(q);
+            vec2 f = fract(q);
+            float rib = (1.0 - smoothstep(0.06 - qa.y, 0.06 + qa.y, min(f.y, 1.0 - f.y))) * (1.0 - smoothstep(0.22, 0.55, qa.y));
+            float seam = (1.0 - smoothstep(0.008 - qa.x, 0.008 + qa.x, min(f.x, 1.0 - f.x))) * (1.0 - smoothstep(0.03, 0.09, qa.x));
+            float sheet = hash21(floor(q) + 3.0);
+            diffuseColor.rgb *= (0.975 + 0.05 * sheet) * (1.0 - 0.11 * max(rib, seam));
+          }
+        }
         // the window grid is worked out for every pixel so its derivatives are always defined
         float wallLen = max(vWall.z, 0.001);
         float nCol = max(1.0, floor(wallLen / max(cell, 0.01) + 0.5));
