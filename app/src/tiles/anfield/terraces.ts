@@ -220,7 +220,8 @@ const ROWS: Row[] = [
   { lot: 'terrace-s2', face: 'n', ends: [BRICK_END, { kind: 'mural', sign: 'terraces-gerrard', wall: MURAL_RED }], seed: 37 },
   { lot: 'terrace-se', face: 'n', ends: [{ kind: 'mural', sign: 'terraces-klopp', wall: MURAL_CREAM }, BRICK_END], seed: 41 },
   // along Skerries Road, each from its south end; terrace-e1's south gable is left bare for a mural of the main builder's
-  { lot: 'terrace-e1', face: 'w', ends: [BRICK_END, { kind: 'mural', sign: 'terraces-clemence', wall: MURAL_RED }], seed: 53 },
+  // terrace-e1's south gable carries Forever 20, for Diogo Jota, as the murals round the ground do (see NOTES.md, "Care")
+  { lot: 'terrace-e1', face: 'w', ends: [{ kind: 'mural', sign: 'terraces-forever-20', wall: MURAL_CREAM }, { kind: 'mural', sign: 'terraces-clemence', wall: MURAL_RED }], seed: 53 },
   { lot: 'terrace-e2', face: 'w', ends: [BRICK_END, { kind: 'mural', sign: 'terraces-salah', wall: MURAL_CREAM }], seed: 67 },
 ];
 
@@ -912,6 +913,73 @@ function paintShankly(ctx: Ctx, w: number, h: number): void {
   letters(ctx, 'SHANKLY', w * 0.5, h * 0.11, h * 0.18, w * 0.8, RED);
 }
 
+/**
+ * Forever 20, for Diogo Jota, as the murals painted round Anfield in 2025 honour
+ * him: drawn quietly, from behind, in the red of the home kit with JOTA and 20
+ * on his back, under FOREVER 20, and ringed with supporters' messages, which
+ * are left as marks no one can read. No face, and nothing on the tile plays here.
+ */
+function paintForever20(ctx: Ctx, w: number, h: number): void {
+  muralGround(ctx, w, h, CREAM, '#d9d1bd');
+  // the messages, in a ring of small hands round him: short runs of marks in ink, red and blue
+  let s = 2020;
+  const r = (): number => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const cx = w * 0.5, cy = h * 0.56;
+  for (let i = 0; i < 150; i++) {
+    const a = r() * Math.PI * 2, d = 0.78 + r() * 0.22;
+    const x = cx + Math.cos(a) * w * 0.47 * d, y = cy + Math.sin(a) * h * 0.42 * d;
+    if (y < h * 0.2 || y > h * 0.98 || x < 4 || x > w - 4) continue;
+    ctx.strokeStyle = [INK, INK, RED, '#2a4d8f'][Math.floor(r() * 4)];
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    const len = 6 + r() * 12;
+    ctx.moveTo(x - len / 2, y);
+    for (let q = 0; q <= len; q += 1.5) ctx.lineTo(x - len / 2 + q, y + Math.sin(q * 1.9 + i) * 0.9);
+    ctx.stroke();
+  }
+  // him, from behind: legs in red socks, red shorts, the shirt with his name and number, dark hair
+  const X = cx, F = h * 0.95, S = h * 0.64;
+  const box = (x0: number, y0: number, x1: number, y1: number, c: string): void => {
+    ctx.fillStyle = c;
+    ctx.fillRect(X + x0 * S, F - y1 * S, (x1 - x0) * S, (y1 - y0) * S);
+  };
+  const skin = SKIN.olive, kit = RED, dark = '#a30d25';
+  box(-0.1, 0, -0.02, 0.27, kit);
+  box(0.02, 0, 0.1, 0.27, kit);
+  box(-0.1, 0.27, -0.02, 0.36, skin);
+  box(0.02, 0.27, 0.1, 0.36, skin);
+  box(-0.13, 0.36, 0.13, 0.52, kit);
+  box(-0.005, 0.36, 0.005, 0.45, dark);
+  box(-0.15, 0.5, 0.15, 0.83, kit);
+  // arms by his sides, a little out
+  ctx.fillStyle = kit;
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(X + side * 0.15 * S, F - 0.82 * S);
+    ctx.lineTo(X + side * 0.21 * S, F - 0.66 * S);
+    ctx.lineTo(X + side * 0.15 * S, F - 0.64 * S);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = skin;
+    ctx.beginPath();
+    ctx.moveTo(X + side * 0.205 * S, F - 0.665 * S);
+    ctx.lineTo(X + side * 0.225 * S, F - 0.5 * S);
+    ctx.lineTo(X + side * 0.19 * S, F - 0.5 * S);
+    ctx.lineTo(X + side * 0.17 * S, F - 0.645 * S);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = kit;
+  }
+  box(-0.035, 0.83, 0.035, 0.87, skin);
+  ctx.fillStyle = '#2b1d14';
+  ctx.beginPath();
+  ctx.ellipse(X, F - 0.92 * S, 0.068 * S, 0.072 * S, 0, 0, Math.PI * 2);
+  ctx.fill();
+  letters(ctx, 'JOTA', X, F - 0.77 * S, 0.07 * S, 0.24 * S, WHITE_INK);
+  letters(ctx, '20', X, F - 0.65 * S, 0.15 * S, 0.24 * S, WHITE_INK);
+  letters(ctx, 'FOREVER 20', w * 0.5, h * 0.1, h * 0.15, w * 0.86, RED);
+}
+
 /** A mural as a sign of this file's own drawing. */
 function mural(id: string, size: [number, number], paint: (ctx: Ctx, w: number, h: number) => void): SignDef {
   return { id, lines: [], color: '#000000', aspect: size[0] / size[1], kind: 'board', size, real: true, paint: (ctx, _s, w, h) => paint(ctx, w, h) };
@@ -928,6 +996,7 @@ const SIGNS: SignDef[] = [
   mural('terraces-fowler-van-dijk', GABLE_SIZE, paintFowlerVanDijk),
   mural('terraces-salah', GABLE_SIZE, paintSalah),
   mural('terraces-clemence', GABLE_SIZE, paintClemence),
+  mural('terraces-forever-20', GABLE_SIZE, paintForever20),
   mural('terraces-shankly', [236, 172], paintShankly),
   { id: 'terraces-the-park', lines: ['THE PARK'], color: '#173f2e', ink: '#e6c46a', aspect: 5.6, kind: 'board', size: [252, 45], real: true },
   { id: 'terraces-homebaked', lines: ['HOMEBAKED'], color: '#5e1b25', ink: '#f1e6cf', aspect: 6, kind: 'board', size: [276, 46], real: true },
