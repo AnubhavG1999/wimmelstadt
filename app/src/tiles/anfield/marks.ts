@@ -17,6 +17,7 @@ import type { SignDef } from '../../engine/signs';
 import type { Build } from '../../engine/tile';
 import { BIRD_H, H as BIRD_FULL, PATH, RULE, W as BIRD_W } from './liverbird';
 import { STANDS, THINGS, m } from './plan';
+import { CRESTS as WALTON_CRESTS } from './walton';
 
 // ---------------------------------------------------------------------------
 // Colours, from the tracing the research names, and the ground's own
@@ -402,6 +403,14 @@ export function hangMarks(k: Build): void {
 
   // the screen in The Albert's gable, facing Walton Breck Road
   k.sign('anfield-screen', -24.25, m(6.4), 87.65, 0, 1, m(3.4), m(6.6));
+
+  // The crests round the Kop's forecourt, where walton.ts leaves their places: the store's
+  // silver relief on its brick to the street, the crest in the Paisley Gateway's east leaf,
+  // and the crest in colour over the store's door on Paisley Square.
+  for (const c of WALTON_CRESTS) {
+    const ink: CrestInk = c.id === 'store-front' ? 'silver' : 'colour';
+    decal(k, CREST_PX, crestIn(ink), c.x, c.y, c.z + c.nz * 0.012, c.nx, c.nz, c.h);
+  }
 
   // The badge at the top of the Shankly Gates' overthrow, on both faces of the gold shield
   // that avenue.ts builds for it (from G.badge0 to G.badge1 there, 0.4 m wide): a white
