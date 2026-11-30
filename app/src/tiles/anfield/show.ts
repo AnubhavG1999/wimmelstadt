@@ -22,7 +22,7 @@ import { CLEARS, LEAVE, ROAD, type RoadState } from './cordon';
 import { createCrowd, type Crowd, type Mood } from './crowd';
 import type { DayInfo } from './day';
 import { createLife } from './life';
-import { CLUBS, LEGENDS, LIVERPOOL, SQUAD, type Club, type Player } from './kits';
+import { CLUBS, LEGENDS, LIVERPOOL, SQUAD, type Club, type Kit, type Player } from './kits';
 import { createMatch, type Match, type MatchEvent, type Team } from './match';
 import { scoreboardCorner } from './pitch';
 import { buildScoreboard, scoreboardPlace } from './scoreboard';
@@ -41,6 +41,25 @@ const HALF = 36, HALFTIME = 9;
 
 /** Every how many matchdays the Legends play. */
 const LEGENDS_EVERY = 6;
+
+/** How far apart two colours are, from 0 to about 441: a kit that is near Liverpool's red would clash. */
+function apart(a: string, b: string): number {
+  const c = (s: string): number[] => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
+  const [p, q] = [c(a), c(b)];
+  return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+}
+
+/**
+ * The kit the visitors wear: mostly the one they wear at Anfield, but now and
+ * then, as the collector asked, another of theirs, so long as its shirt and
+ * shorts would not be taken for Liverpool's red.
+ */
+function kitFor(club: Club, day: number): Kit {
+  const usual = club[club.atAnfield] ?? club.away;
+  if (day % 3 !== 0) return usual;
+  const others = (['home', 'away', 'third'] as const).map((k) => club[k]).filter((k): k is Kit => !!k && k !== usual && apart(k.shirt, LIVERPOOL.home.shirt) > 150 && apart(k.shorts, LIVERPOOL.home.shorts) > 110);
+  return others.length ? others[(day / 3) % others.length | 0] : usual;
+}
 
 /** Eleven players numbered 1 to 11, for a side whose squad is not known. */
 function plainSide(): Player[] {
@@ -103,7 +122,7 @@ export function buildShow(k: Build): Show {
     kickedOff = false;
     legends = LEGENDS.length >= 11 && days % LEGENDS_EVERY === 0;
     away = visitors();
-    const kit = away ? (away[away.atAnfield] ?? away.away) : { shirt: '#f2f2f2', shorts: '#1c2a4a', socks: '#f2f2f2', number: '#1c2a4a' };
+    const kit = away ? kitFor(away, days) : { shirt: '#f2f2f2', shorts: '#1c2a4a', socks: '#f2f2f2', number: '#1c2a4a' };
     const home: Team = { name: 'Liverpool', code: 'LIV', kit: LIVERPOOL.home, keeper: LIVERPOOL.keeper, players: elevenOf(legends ? LEGENDS : SQUAD) };
     const visiting: Team = { name: away?.name ?? 'Visitors', code: away?.code ?? 'VIS', kit, keeper: away?.keeper ?? { shirt: '#f1c40f', shorts: '#111111', socks: '#f1c40f', number: '#111111' }, players: plainSide() };
     match.setup(home, visiting, { legends, seed: days });
