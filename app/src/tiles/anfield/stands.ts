@@ -218,11 +218,102 @@ function frames(): Record<string, Frame> {
   };
 }
 
-/** Where a point in a stand's frame stands on the board. */
-const toBoard = (f: Frame) => (x: number, y: number, z: number): V3 => {
-  const c = Math.cos(f.yaw), s = Math.sin(f.yaw);
-  return [f.x + x * c - z * s, y, f.z + x * s + z * c];
+/** Each stand's frame, worked out once from the plan. */
+export const FRAMES = frames();
+
+/** One tier of a stand, and where along the stand its seats run, in metres from the stand's middle. */
+export interface Seating { tier: Tier; a: number; b: number }
+
+const halfOf = (id: string): number => FRAMES[id].length / 2;
+const midOf = (id: string): number => FRAMES[id].mid;
+
+/**
+ * The tiers of every stand. The rows are not published: they are worked out
+ * from the capacities, at half a metre a seat. The drawing below and the crowd
+ * both read this table.
+ */
+export const SEATING: Record<string, Seating[]> = {
+  // one steep tier; its seats stop at the Main Stand's glazed end wall at the west and wrap into the south corner at the east
+  kop: [{
+    tier: { z0: 2, y0: 1.3, rows: 50, depth: 0.8, rise: 0.38, front: 0, mouths: [{ row: 13, at: [-30, -8, 14, 36].map((x) => x + midOf('kop')), w: 3 }, { row: 30, at: [-41, -19, 3, 25].map((x) => x + midOf('kop')), w: 3 }] },
+    a: -halfOf('kop') + 10, b: halfOf('kop') - 5,
+  }],
+  // the lower tier, with the tunnel coming out of it beside the halfway line, the hospitality tier and the new upper tier;
+  // the seats stop where the Anfield Road Stand's corner block begins at the north end, and short of the glazed end wall at the west corner
+  main: [
+    { tier: { z0: 1.5, y0: 1.1, rows: 32, depth: 0.8, rise: 0.3, front: 0, mouths: [{ row: 0, at: [midOf('main') + 2.5], w: 6.4, n: 9 }] }, a: -halfOf('main') + 15, b: halfOf('main') - 13 },
+    { tier: { z0: 25, y0: 15, rows: 10, depth: 0.85, rise: 0.42, front: 3.2 }, a: -halfOf('main') + 17, b: halfOf('main') - 15 },
+    { tier: { z0: 32.5, y0: 21.5, rows: 30, depth: 0.8, rise: 0.45, front: 2.6 }, a: -halfOf('main') + 17, b: halfOf('main') - 15 },
+  ],
+  dalglish: [
+    { tier: { z0: 1.2, y0: 1.0, rows: 24, depth: 0.8, rise: 0.32, front: 0 }, a: -halfOf('dalglish') + 3, b: halfOf('dalglish') - 3 },
+    { tier: { z0: 18.5, y0: 12.8, rows: 19, depth: 0.8, rise: 0.42, front: 2.4 }, a: -halfOf('dalglish') + 3, b: halfOf('dalglish') - 3 },
+  ],
+  // the east end stops at the corner tower; the west end runs on as the corner block across the north corner
+  'anfield-road': [
+    { tier: { z0: 1.5, y0: 1.1, rows: 26, depth: 0.8, rise: 0.32, front: 0 }, a: -halfOf('anfield-road') + 10, b: halfOf('anfield-road') - 9 },
+    { tier: { z0: 18, y0: 13.2, rows: 40, depth: 0.8, rise: 0.47, front: 2.8 }, a: -halfOf('anfield-road') + 10, b: halfOf('anfield-road') - 9 },
+  ],
 };
+
+/** About 3,000 away supporters sit in the Anfield Road Stand's lower tier, at its end by the Main Stand: the last 57 metres of it. */
+const AWAY_LENGTH = 57;
+
+/** A row of seats on the board, for whoever puts people on them. */
+export interface SeatRow {
+  stand: string;
+  tier: number;
+  row: number;
+  /** The row's two ends on the board, and the height of its seats there. */
+  a: [number, number];
+  b: [number, number];
+  y: number;
+  /** The way its seats face: towards the pitch. */
+  facing: [number, number];
+  /** How deep a row is, front to back, in units. */
+  depth: number;
+  /** The stretches of the row that have seats, from 0 at `a` to 1 at `b`: not the gangways, nor the mouths. */
+  runs: [number, number][];
+  /** The stretch of the row that is the away end, from 0 at `a` to 1 at `b`, if any of it is. */
+  away: [number, number] | null;
+}
+
+/** Every row of seats in the ground. */
+export const SEAT_ROWS: SeatRow[] = (() => {
+  const out: SeatRow[] = [];
+  for (const [id, tiers] of Object.entries(SEATING)) {
+    const f = FRAMES[id], at = toBoard(f), facing: [number, number] = [Math.sin(f.yaw), -Math.cos(f.yaw)];
+    tiers.forEach(({ tier: t, a, b }, ti) => {
+      const len = b - a, mid = (a + b) / 2;
+      const ways = gangwaysFor(len / 2, 11).map((x) => x + mid);
+      for (let i = 0; i < t.rows; i++) {
+        // where the gaps are along the row: gangways, and any mouth that opens in it
+        const gaps: [number, number][] = ways.map((g) => [g - 0.6, g + 0.6]);
+        const mouth = t.mouths?.find((mo) => i >= mo.row && i < mo.row + (mo.n ?? 3));
+        if (mouth) for (const c of mouth.at) gaps.push([c - mouth.w / 2, c + mouth.w / 2]);
+        gaps.sort((p, q) => p[0] - q[0]);
+        const runs: [number, number][] = [];
+        let from = a;
+        for (const [g0, g1] of gaps) {
+          if (g0 > from + 0.5) runs.push([(from - a) / len, (Math.min(g0, b) - a) / len]);
+          from = Math.max(from, g1);
+        }
+        if (b > from + 0.5) runs.push([(from - a) / len, 1]);
+        const z = t.z0 + (i + 0.55) * t.depth, y = t.y0 + i * t.rise;
+        const pa = at(m(a), m(y), m(z)), pb = at(m(b), m(y), m(z));
+        const away = id === 'anfield-road' && ti === 0 ? ([(len - AWAY_LENGTH) / len, 1] as [number, number]) : null;
+        out.push({ stand: id, tier: ti, row: i, a: [pa[0], pa[2]], b: [pb[0], pb[2]], y: m(y), facing, depth: m(t.depth), runs, away });
+      }
+    });
+  }
+  return out;
+})();
+
+/** Where a point in a stand's frame stands on the board. */
+function toBoard(f: Frame): (x: number, y: number, z: number) => V3 {
+  const c = Math.cos(f.yaw), s = Math.sin(f.yaw);
+  return (x, y, z) => [f.x + x * c - z * s, y, f.z + x * s + z * c];
+}
 
 // --- the letters spelled in white seats across the Kop -----------------------
 
@@ -259,8 +350,7 @@ function lfc(x0: number, width: number, rowA: number, rowB: number): Spell {
 function kop(k: Build, b: GeoBuilder, f: Frame): void {
   const L = f.length, xa = -L / 2, xb = L / 2;
   // the seats stop at the Main Stand's glazed end wall at the west (xa), and wrap into the south corner at the east (xb)
-  const sa = xa + 10, sb = xb - 5;
-  const t: Tier = { z0: 2, y0: 1.3, rows: 50, depth: 0.8, rise: 0.38, front: 0, mouths: [{ row: 13, at: [-30, -8, 14, 36].map((x) => x + f.mid), w: 3 }, { row: 30, at: [-41, -19, 3, 25].map((x) => x + f.mid), w: 3 }] };
+  const { tier: t, a: sa, b: sb } = SEATING.kop[0];
   // L·F·C fills the middle of the lower rows, where the roof does not hide it from above
   tierRows(b, t, sa, sb, lfc(f.mid, 80, 4, 29));
   // the roof: nearly level, from a fascia 15 to 19 metres up at the front to the top of the back wall
@@ -281,11 +371,10 @@ function kop(k: Build, b: GeoBuilder, f: Frame): void {
 function mainStand(k: Build, b: GeoBuilder, f: Frame): void {
   const L = f.length, xa = -L / 2, xb = L / 2;
   // the seats stop where the Anfield Road Stand's corner block begins at the north end (xa), and short of the glazed end wall at the west corner (xb)
-  const sa = xa + 15, sb = xb - 13;
+  const [lo, mi, up] = SEATING.main;
+  const sa = lo.a, sb = lo.b;
   // the tunnel comes out of the lower tier beside the halfway line, 2.5 metres to the Kop's side of it
-  const lower: Tier = { z0: 1.5, y0: 1.1, rows: 32, depth: 0.8, rise: 0.3, front: 0, mouths: [{ row: 0, at: [f.mid + 2.5], w: 6.4, n: 9 }] };
-  const middle: Tier = { z0: 25, y0: 15, rows: 10, depth: 0.85, rise: 0.42, front: 3.2 };
-  const upper: Tier = { z0: 32.5, y0: 21.5, rows: 30, depth: 0.8, rise: 0.45, front: 2.6 };
+  const lower = lo.tier, middle = mi.tier, upper = up.tier;
   tierRows(b, lower, sa, sb);
   // the tunnel's mouth at the halfway line, and the dugouts either side of it, are built with the pitch
   boxes(b, sa, sb, 25.6, 11.2, 14.4);
@@ -326,9 +415,8 @@ function mainStand(k: Build, b: GeoBuilder, f: Frame): void {
 /** The Sir Kenny Dalglish Stand: two tiers with boxes between, a long truss over the front of its roof, and a pale clad back. */
 function dalglish(k: Build, b: GeoBuilder, f: Frame): void {
   const L = f.length, xa = -L / 2, xb = L / 2;
-  const sa = xa + 3, sb = xb - 3;
-  const lower: Tier = { z0: 1.2, y0: 1.0, rows: 24, depth: 0.8, rise: 0.32, front: 0 };
-  const upper: Tier = { z0: 18.5, y0: 12.8, rows: 19, depth: 0.8, rise: 0.42, front: 2.4 };
+  const [lo, up] = SEATING.dalglish;
+  const sa = lo.a, sb = lo.b, lower = lo.tier, upper = up.tier;
   tierRows(b, lower, sa, sb);
   boxes(b, sa, sb, 19.6, 8.9, 11.6);
   b.box(m(sa), m(11.6), m(18), m(sb), m(12.2), m(18.5), LED_RED, { faces: 'NTB' });
@@ -358,9 +446,8 @@ function eastTower(b: GeoBuilder): void {
 function anfieldRoad(k: Build, b: GeoBuilder, f: Frame): void {
   const L = f.length, xa = -L / 2, xb = L / 2;
   // the east end (xa) stops at the corner tower; the west end (xb) runs on as the corner block across the north corner
-  const sa = xa + 10, sb = xb - 9;
-  const lower: Tier = { z0: 1.5, y0: 1.1, rows: 26, depth: 0.8, rise: 0.32, front: 0 };
-  const upper: Tier = { z0: 18, y0: 13.2, rows: 40, depth: 0.8, rise: 0.47, front: 2.8 };
+  const [lo, up] = SEATING['anfield-road'];
+  const sa = lo.a, sb = lo.b, lower = lo.tier, upper = up.tier;
   tierRows(b, lower, sa, sb);
   tierRows(b, upper, sa, sb);
   tierSoffit(b, upper, sa, sb);
@@ -377,7 +464,7 @@ function anfieldRoad(k: Build, b: GeoBuilder, f: Frame): void {
 
 /** Builds the four stands, each in its own frame turned onto its side of the pitch. */
 export function buildStands(k: Build): void {
-  const f = frames();
+  const f = FRAMES;
   const each: [Frame, (k: Build, b: GeoBuilder, f: Frame) => void][] = [
     [f.kop, kop],
     [f.main, mainStand],
