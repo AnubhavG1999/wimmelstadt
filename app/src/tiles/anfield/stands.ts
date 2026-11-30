@@ -104,17 +104,25 @@ export function tierSoffit(b: GeoBuilder, t: Tier, xa: number, xb: number): void
 
 /**
  * A roof, from its section: points (z, y) from its front edge to its back,
- * along the whole stand from `xa` to `xb`. Its top is `top`, its underside
+ * along the whole stand from `xa` to `xb`. Its top is `top`, laid in panels
+ * `panels` metres wide that run from front to back, every other one a shade
+ * darker, as the sheets of a standing-seam roof catch the light; its underside
  * `under`, and the first `light` metres of the underside are translucent panels.
  */
-export function roof(b: GeoBuilder, xa: number, xb: number, pts: [number, number][], o: { top: number; under: number; light?: number; thick?: number; fascia?: number; band?: number }): void {
+export function roof(b: GeoBuilder, xa: number, xb: number, pts: [number, number][], o: { top: number; under: number; light?: number; thick?: number; fascia?: number; band?: number; panels?: number }): void {
   const th = o.thick ?? 0.8;
   const X0 = m(xa), X1 = m(xb);
+  const panels = Math.max(1, Math.round((xb - xa) / (o.panels ?? 3.2)));
+  const shade = (c: number, f: number): number => (Math.floor(((c >> 16) & 255) * f) << 16) | (Math.floor(((c >> 8) & 255) * f) << 8) | Math.floor((c & 255) * f);
+  const dark = shade(o.top, 0.94);
   for (let i = 0; i + 1 < pts.length; i++) {
     const [za, ya] = pts[i], [zb, yb] = pts[i + 1];
     const dz = zb - za, dy = yb - ya, l = Math.hypot(dz, dy) || 1;
     const up: V3 = [0, dz / l, -dy / l], down: V3 = [0, -dz / l, dy / l];
-    b.quad([X0, m(ya), m(za)], [X1, m(ya), m(za)], [X1, m(yb), m(zb)], [X0, m(yb), m(zb)], up, o.top);
+    for (let s = 0; s < panels; s++) {
+      const x0 = m(xa + ((xb - xa) * s) / panels), x1 = m(xa + ((xb - xa) * (s + 1)) / panels);
+      b.quad([x0, m(ya), m(za)], [x1, m(ya), m(za)], [x1, m(yb), m(zb)], [x0, m(yb), m(zb)], up, s % 2 ? dark : o.top);
+    }
     // the underside, with its translucent panels near the front
     const light = o.light ?? 0;
     if (i === 0 && light > 0 && light < dz) {
