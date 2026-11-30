@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import type { SignDef } from '../../engine/signs';
 import type { Build } from '../../engine/tile';
 import { BIRD_H, H as BIRD_FULL, PATH, RULE, W as BIRD_W } from './liverbird';
-import { STANDS, m } from './plan';
+import { STANDS, THINGS, m } from './plan';
 
 // ---------------------------------------------------------------------------
 // Colours, from the tracing the research names, and the ground's own
@@ -402,4 +402,32 @@ export function hangMarks(k: Build): void {
 
   // the screen in The Albert's gable, facing Walton Breck Road
   k.sign('anfield-screen', -24.25, m(6.4), 87.65, 0, 1, m(3.4), m(6.6));
+
+  // The badge at the top of the Shankly Gates' overthrow, on both faces of the gold shield
+  // that avenue.ts builds for it (from G.badge0 to G.badge1 there, 0.4 m wide): a white
+  // field in a gold rim, outlined in black, with the red Liver bird and its sprig.
+  const gates = THINGS.find((t) => t.id === 'shankly-gates')!;
+  const badge = (c: CanvasRenderingContext2D, w: number, h: number): void => {
+    const shield = (inset: number): void => {
+      c.beginPath();
+      c.moveTo(inset, inset);
+      c.lineTo(w - inset, inset);
+      c.lineTo(w - inset, h * 0.52);
+      c.quadraticCurveTo(w - inset, h * 0.82, w / 2, h - inset);
+      c.quadraticCurveTo(inset, h * 0.82, inset, h * 0.52);
+      c.closePath();
+    };
+    shield(1);
+    c.fillStyle = '#111111';
+    c.fill();
+    shield(3);
+    c.fillStyle = '#d4a93a';
+    c.fill();
+    shield(8);
+    c.fillStyle = '#f7f4ec';
+    c.fill();
+    const bh = h * 0.56;
+    bird(c, w / 2 - (bh * BIRD_W) / BIRD_H / 2, h * 0.16, bh, '#c8102e');
+  };
+  for (const s of [-1, 1]) decal(k, [64, 72], badge, gates.x, m(5.225), gates.z + s * (m(0.025) + 0.004), 0, s, m(0.42));
 }
