@@ -13,7 +13,7 @@ import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { GENERATORS, generator } from './generators.mjs';
+import { GENERATORS, generator, held } from './generators.mjs';
 import { readCapture } from './prepare.mjs';
 
 const args = process.argv.slice(2);
@@ -69,8 +69,10 @@ for (const { g, plan } of drafted) {
     console.log(`  ${g.label.padEnd(18)} cannot run: ${g.note}`);
     continue;
   }
-  total += plan.price;
-  console.log(`  ${g.label.padEnd(18)} ${money(plan.price).padStart(7)}   from ${plan.used.join(' + ')}`);
+  // a model that the ledger already holds from these views is neither run nor counted again
+  const have = flag('again') ? undefined : held(ledger, g, plan);
+  if (!have) total += plan.price;
+  console.log(`  ${g.label.padEnd(18)} ${money(plan.price).padStart(7)}   from ${plan.used.join(' + ')}${have ? `   (in the ledger as ${have.id}: not run again)` : ''}`);
 }
 console.log(`  ${'Together'.padEnd(18)} ${money(total).padStart(7)}\n`);
 
@@ -178,7 +180,7 @@ if (flag('go')) {
   const fresh = [];
   for (const { g, plan } of plansFor(urls)) {
     if (!plan) continue;
-    const same = ledger.runs.find((r) => r.generator === g.id && r.status !== 'failed' && JSON.stringify(r.input) === JSON.stringify(plan.input));
+    const same = held(ledger, g, plan);
     if (same && !flag('again')) console.log(`  ${g.label}: already in the ledger as ${same.id}, not run again.`);
     else fresh.push({ g, plan });
   }

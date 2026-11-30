@@ -99,3 +99,15 @@ export const GENERATORS = [
 ];
 
 export const generator = (id) => GENERATORS.find((g) => g.id === id);
+
+/**
+ * The run in a ledger that already answers a plan, if there is one: a run made
+ * here from the very same input, or a model recorded from elsewhere (record.mjs,
+ * for a run made through fal's connector) by the same generator from the same
+ * views. run.mjs leaves such a plan alone unless it is told --again.
+ */
+export const held = (ledger, g, plan) => {
+  const views = (list) => JSON.stringify([...(list ?? [])].sort());
+  return ledger.runs.find((r) => r.generator === g.id && r.status !== 'failed'
+    && (JSON.stringify(r.input) === JSON.stringify(plan.input) || (r.via === 'connector' && r.model === plan.model && views(r.used) === views(plan.used))));
+};

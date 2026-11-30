@@ -51,7 +51,7 @@ npm run dev                      # the page, at http://localhost:5185
 
 Other switches for `npm run trial`: `--only meshy,rodin` limits the plan, `--collect` fetches runs that are paid for and not yet saved, and `--again` repeats a run the ledger already holds.
 
-The key is read from `FAL_KEY` in `.env.local` at the top of the repository.
+The key is read from `FAL_KEY` in `.env.local` at the top of the repository. A model that the ledger already holds from the same views, whether it was run here or recorded with `record.mjs`, is not run again without `--again`, and the plan says so.
 
 ## Without a key: through fal's connector
 
