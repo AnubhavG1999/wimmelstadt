@@ -54,7 +54,7 @@ export function buildLightShow(k: Build): LightShow {
     }
   }
 
-  const aim = new THREE.Vector3();
+  const aim = new THREE.Vector3(), onBoard = new THREE.Vector3();
   let show = 0, burst = 0, scoring = false, wanted = false;
   return {
     day(d) {
@@ -76,7 +76,8 @@ export function buildLightShow(k: Build): LightShow {
         const b = beams[i];
         const t = time * b.speed + b.phase;
         aim.set(SPOT.x + Math.sin(t) * m(30), 0, SPOT.z + Math.cos(t * 0.8) * m(45));
-        b.mesh.lookAt(aim);
+        // lookAt wants the place on the whole board, and the tile may stand anywhere on it
+        b.mesh.lookAt(group.localToWorld(onBoard.copy(aim)));
         const white = burst <= 0 && (i + step) % 3 === 0;
         b.mat.color.setHex(white ? 0xfff4e6 : 0xff1f2e);
         b.mat.opacity = level * (0.24 + 0.09 * Math.sin(time * 6 + i));

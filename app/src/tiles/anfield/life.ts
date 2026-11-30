@@ -47,6 +47,7 @@ import { patch, toon } from '../../engine/look/materials';
 import type { Build } from '../../engine/tile';
 import { CROSSINGS, LEAVE, stops, type Crossing } from './cordon';
 import type { DayInfo } from './day';
+import { buildHeli } from './helicopter';
 import { bird, crest } from './marks';
 import { AREAS, HERO_SPOTS, LOTS, PARKING as PARKED_AT, STREETS, THINGS, m } from './plan';
 import { FRAMES } from './standkit';
@@ -931,50 +932,6 @@ function buildCoach(k: Build): Coach {
   group.visible = false;
   k.group.add(group);
   return { group, lamps, tris: b.triangles + lb.triangles + 4 };
-}
-
-interface Heli { group: THREE.Group; rotor: THREE.Mesh; tail: THREE.Mesh; strobe: THREE.Mesh; tris: number }
-
-/** The police helicopter: a dark blue cabin with a yellow band, a tail boom and fin, skids, and its rotors, which turn. Its nose points along +x. */
-function buildHeli(k: Build): Heli {
-  const b = new GeoBuilder();
-  const navy = 0x1f2c4d, band = 0xf0d21c;
-  b.box(-1.6, -0.75, -0.72, 1.6, 0.85, 0.72, navy, { faces: 'NESWTB' });
-  b.box(-1.62, -0.05, -0.73, 1.2, 0.2, 0.73, band, { faces: 'NSW' });
-  b.quad([1.6, -0.75, -0.7], [1.6, -0.75, 0.7], [2.5, -0.25, 0.55], [2.5, -0.25, -0.55], [0.5, -0.86, 0], navy);
-  b.quad([1.6, 0.85, 0.7], [1.6, 0.85, -0.7], [2.5, 0.1, -0.55], [2.5, 0.1, 0.55], [0.64, 0.77, 0], GLASS);
-  for (const s of [-1, 1]) {
-    b.tri([1.6, -0.75, s * 0.7], [2.5, -0.25, s * 0.55], [2.5, 0.1, s * 0.55], [0, 0, s], GLASS);
-    b.tri([1.6, -0.75, s * 0.7], [2.5, 0.1, s * 0.55], [1.6, 0.85, s * 0.7], [0, 0, s], GLASS);
-  }
-  b.quad([2.5, -0.25, -0.55], [2.5, -0.25, 0.55], [2.5, 0.1, 0.55], [2.5, 0.1, -0.55], [1, 0, 0], navy);
-  b.beam([-1.5, 0.35, 0], [-6.0, 0.55, 0], 0.26, 0.14, navy);
-  b.box(-6.1, 0.4, -0.05, -5.3, 1.65, 0.05, navy, { faces: 'NESWT' });
-  b.box(-5.95, 0.42, -0.9, -5.55, 0.5, 0.9, navy, { faces: 'NESWTB' });
-  for (const s of [-1, 1]) {
-    b.beam([-1.2, -1.35, s * 0.85], [1.4, -1.35, s * 0.85], 0.05, 0.05, 0x2b2c30);
-    for (const x of [-0.8, 0.9]) b.beam([x, -1.35, s * 0.85], [x * 0.8, -0.75, s * 0.55], 0.04, 0.04, 0x2b2c30);
-  }
-  b.cyl(0.1, 0, 0.85, 1.15, 0.12, 0.1, 6, 0x2b2c30);
-  const mat = k.mat.city();
-  const body = new THREE.Mesh(b.build(), mat);
-  const rb = new GeoBuilder();
-  rb.box(-5.0, -0.02, -0.14, 5.0, 0.02, 0.14, 0x26272b, { faces: 'NESWTB' });
-  rb.box(-0.14, -0.02, -5.0, 0.14, 0.02, 5.0, 0x26272b, { faces: 'NESWTB' });
-  const rotor = new THREE.Mesh(rb.build(), mat);
-  rotor.position.set(0.1, 1.2, 0);
-  const tb = new GeoBuilder();
-  tb.box(-0.06, -0.7, -0.02, 0.06, 0.7, 0.02, 0x26272b, { faces: 'NESWTB' });
-  const tail = new THREE.Mesh(tb.build(), mat);
-  tail.position.set(-5.7, 1.0, 0.12);
-  const strobe = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.22), new THREE.MeshBasicMaterial({ color: 0xff2a24, toneMapped: false }));
-  strobe.position.set(-0.4, -0.85, 0);
-  const group = new THREE.Group();
-  group.name = 'anfield-life-helicopter';
-  group.add(body, rotor, tail, strobe);
-  group.visible = false;
-  k.group.add(group);
-  return { group, rotor, tail, strobe, tris: b.triangles + rb.triangles + tb.triangles + 12 };
 }
 
 // ---------------------------------------------------------------------------
@@ -2218,17 +2175,18 @@ function start(k: Build): { day(d: DayInfo): void; update(dt: number, time: numb
   /** It circles south-east of the ground's middle, high up, so that from the view the tile opens with it is seen over the ground. */
   const H = { mode: 'away' as 'away' | 'in' | 'round' | 'out', x: 0, z: 0, y: 70, a: 0, fx: 1, fz: 0, bank: 0, cx: 38, cz: 34, r: 46, t: 0, ex: 0, ez: 0 };
   const heliRound = (a: number): [number, number] => [H.cx + Math.cos(a) * H.r, H.cz + Math.sin(a) * H.r];
-  const moveHeli = (dt: number, time: number): void => {
+  const moveHeli = (dt: number, time: number, night: number): void => {
     const ROUND = (Math.PI * 2) / 74;
     if (H.mode === 'away') {
       heli.group.visible = false;
+      heli.lights(dt, time, night, false);
       return;
     }
     let nx = H.x, nz = H.z, bank = 0;
     if (H.mode === 'round') {
       H.a += ROUND * dt;
       [nx, nz] = heliRound(H.a);
-      bank = 0.16;
+      bank = 0.27;
     } else {
       const [gx, gz] = H.mode === 'in' ? heliRound(H.a) : [H.ex, H.ez];
       const dx = gx - H.x, dz = gz - H.z, l = Math.hypot(dx, dz);
@@ -2255,9 +2213,11 @@ function start(k: Build): { day(d: DayInfo): void; update(dt: number, time: numb
     H.y = 70 + 5 * Math.sin(time * 0.11);
     heli.group.visible = true;
     heli.group.position.set(H.x, H.y, H.z);
-    heli.group.rotation.set(H.bank, Math.atan2(-H.fz, H.fx), -0.06, 'YXZ');
+    // it leans into its round, its nose a little down, and rocks very slightly as it flies
+    heli.group.rotation.set(H.bank + 0.03 * Math.sin(time * 1.3), Math.atan2(-H.fz, H.fx), -0.1 + 0.015 * Math.sin(time * 0.9), 'YXZ');
     heli.rotor.rotation.y += dt * 34;
     heli.tail.rotation.z += dt * 50;
+    heli.lights(dt, time, night, true);
   };
   const heliArrive = (warm: boolean): void => {
     if (H.mode === 'round' || H.mode === 'in') return;
@@ -3765,7 +3725,7 @@ function start(k: Build): { day(d: DayInfo): void; update(dt: number, time: numb
     (coach.lamps.material as THREE.MeshBasicMaterial).color.setScalar(0.5 + 2.2 * night);
     const on = time % 1.3 < 0.12;
     heli.strobe.visible = on;
-    (heli.strobe.material as THREE.MeshBasicMaterial).color.setScalar(0.6 + 2.5 * night);
+    (heli.strobe.material as THREE.MeshBasicMaterial).color.setRGB(1, 0.14, 0.12).multiplyScalar(0.8 + 2.6 * night);
   };
 
   // --- what the day changes ---
@@ -3842,7 +3802,7 @@ function start(k: Build): { day(d: DayInfo): void; update(dt: number, time: numb
     // the helicopter: over the ground on a matchday, away again on a quiet one
     if (day.matchday && day.part !== 'quiet' && (H.mode === 'away' || H.mode === 'out')) heliArrive(first);
     if (day.part === 'quiet' && day.t > 6 && day.t < 33) heliLeave();
-    moveHeli(dt, time);
+    moveHeli(dt, time, night);
     // the visitors' group, in and out
     if (day.part === 'arrive' && day.t > 5 && !awayDone) {
       awayDone = true;
