@@ -25,6 +25,7 @@ A tile is one district on a board of its own: 208 units by 226, standing on its 
 What ADR 0009 says about names and care holds for every tile:
 
 - Most businesses are invented. A real name is checked before it goes on a sign, and it appears as plain lettering on a plain board, never as a logo. Check it in the script it will be written in: a search for the English name confirms only the English name.
+- A tile may carry the real marks of a club, a place or a maker, and portray real people, where the collector decides so for that tile, and its `NOTES.md` says so ([0013](adr/0013-a-tile-may-carry-real-marks-and-portray-real-people.md)). Anfield is the first: Liverpool Football Club's crest, the Liver Bird and the sign over the tunnel, drawn as faithfully as the scale allows, and the club's players and legends by name. A song is named and never written out, there or anywhere.
 - A shop's sign can say what is sold and not whose shop it is. An invented name in another language is quite likely the name of a real shop, and a trade is not.
 - Signs are in the language and the script of the place. Check every word by reading a page written in that script, not a search's summary of pages in English: Hindi Wikipedia's titles and its own search settled most of Delhi's.
 - Places of worship, tombs and memorials are drawn with care and are never the setting for a joke. Nothing political is shown, and a number can be political too: a date is not a seed.
