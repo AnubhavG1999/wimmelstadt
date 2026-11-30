@@ -14,6 +14,7 @@
 
 import type { Build } from '../../engine/tile';
 import { createBanners } from './banners';
+import { buildBoards } from './boards';
 import { CLEARS, LEAVE, ROAD, type RoadState } from './cordon';
 import { createCrowd, type Crowd, type Mood } from './crowd';
 import type { DayInfo } from './day';
@@ -61,7 +62,7 @@ export function buildShow(k: Build): Show {
   const crowd: Crowd = createCrowd(k);
   const match: Match = createMatch(k);
   const board = buildScoreboard(k, scoreboardPlace(scoreboardCorner()));
-  const life = createLife(k), banners = createBanners(k);
+  const life = createLife(k), banners = createBanners(k), boards = buildBoards(k);
 
   // the visitors, in turn from a club chosen by chance
   let turn = Math.floor(Math.random() * Math.max(1, CLUBS.length)), days = 0;
@@ -194,6 +195,8 @@ export function buildShow(k: Build): Show {
       const info: DayInfo = { part, t, length: lengths[part], phase: match.phase, away: away ? away.colours : null, rival: away?.rival ?? null, legends, code: away?.code ?? 'VIS', mood, score: [match.score[0], match.score[1]], road: ROAD.state };
       life.day(info);
       banners.day(info);
+      boards.day(info);
+      boards.update(dt, time);
       life.update(dt, time, night);
       banners.update(dt, time, night);
 
