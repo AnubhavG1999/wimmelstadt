@@ -117,7 +117,7 @@ function build(k: Build): TileParts {
 
   // --- the traffic: one route there and back, keeping left ---
   // ordinary cars, and among them Liverpool's black cabs
-  const routes: Route[] = [{ id: 'u', segs: toSegs(thereAndBack(line, st.off, st.loop, st.loop)), speed: st.speed, count: 20, stops: stops(), types: ['sedan', 'hatch', 'van', 'sedan', 'hatch', 'blackcab', 'blackcab'] }];
+  const routes: Route[] = [{ id: 'u', segs: toSegs(thereAndBack(line, st.off, st.loop, st.loop)), speed: st.speed, count: 20, stops: stops(), types: ['sedan', 'hatch', 'van', 'sedan', 'hatch', 'blackcab', 'blackcab', 'bus'] }];
 
   // --- parked cars in the Dalglish Stand car park, in two rows either side of its aisle ---
   const parked: ParkedSpot[] = [];
