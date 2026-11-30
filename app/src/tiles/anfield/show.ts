@@ -212,7 +212,12 @@ export function buildShow(k: Build): Show {
       if (ph === 'first' || ph === 'second') board.show({ home, away: code, score: [sh, sa], clock: `${Math.min(90, Math.floor(match.minute))}'` });
       else if (ph === 'halftime') board.show({ words: `HALF TIME  ${home} ${sh}-${sa} ${code}` });
       else if (ph === 'fulltime' || ph === 'leaving' || part === 'leave') board.show({ words: `FULL TIME  ${home} ${sh}-${sa} ${code}` });
-      else if (ph === 'walkout' || ph === 'lineup' || part === 'arrive') board.show({ words: legends ? `LEGENDS  LFC v ${code}` : `${home} v ${code}` });
+      else if (ph === 'walkout' || ph === 'lineup' || part === 'arrive') {
+        // on the two derbies the fixture takes turns with the day's own name
+        const title = code === 'EVE' ? 'MERSEYSIDE DERBY' : code === 'MUN' ? 'NORTH WEST DERBY' : null;
+        const fixture = legends ? `LEGENDS  LFC v ${code}` : `${home} v ${code}`;
+        board.show({ words: title && Math.floor(time / 4) % 2 ? title : fixture });
+      }
       else board.show({ words: 'WELCOME TO ANFIELD' });
     },
   };
