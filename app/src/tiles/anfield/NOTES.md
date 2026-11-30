@@ -31,6 +31,7 @@ On the map that followed, he accepted the builder's picks:
 - Alroy Road is brought in to run along the board's west edge, beside a narrowed 97 Avenue, so that the traffic has a way down the west side.
 - Walton Breck Road is drawn straight and parallel to the Kop. In life it runs at about 20 degrees to the Kop's back wall.
 - The terraces across Walton Breck Road and along Skerries Road are brought in to the board's edge.
+- The Paisley Gateway's leaves, the players' yard gate and a gap in the bollards at Anfield Road's east end stand open, as on a matchday, so that the crowd and the team coach can pass.
 - Forever Bound faces north, across Anfield Road to the park. In life its face looks across the walking route; facing the stand here, the Anfield Road Stand's roof would hide it from every view.
 - The Hillsborough Memorial stands against the Main Stand's podium on 97 Avenue, near the middle of the stand, as in the 2022 photograph; the deep recess of 2019 is not drawn.
 
@@ -51,4 +52,13 @@ On the map that followed, he accepted the builder's picks:
 
 - 30 November 2026: the blockout. The ground, the U of streets with one route there and back and a loop to turn in at each north end, the paving, and a box with a name over it for every stand and building. On every load of the development server the checks say that no road crosses another or runs through anything built, that nothing stands in a street, and that the opening view sees everything it is to see but the Kop's own goal, behind the Kop's roof.
 - 30 November 2026, the night after: the stands, the pitch and the club's marks; the memorials; the director of the matchdays (`show.ts`) with the scoreboard, the LED boards round the pitch (`boards.ts`) and the groundstaff (`groundstaff.ts`: sprinklers before kick-off and at half-time, mowers on a quiet day); the police lines and crossings of Walton Breck Road (`cordon.ts`); black cabs among the traffic. Helpers built the terraces with their murals (`terraces.ts`), with Forever 20 on the Skerries Road gable added after, and the rest of the tile's parts in their own files: the Kop's forecourt and The Albert (`walton.ts`), 97 Avenue and Anfield Road (`avenue.ts`), the crowd (`crowd.ts`), the matches and the kits (`match.ts`, `kits.ts`), the street life (`life.ts`) and the Kop's banners (`banners.ts`).
+- The same night, the rest: the light show from the roofs at a night match's walk-out (`lightshow.ts`), stewards, photographers and ball kids round the pitch (`pitchside.ts`), grow lights over the pitch on a quiet night, buses among the traffic, the scoreboard naming the two derbies, and the club's crests on the forecourt's placeholders and the Shankly Gates' badge. The Albert stands as the photographs show it, its front on Walton Breck Road and its screen gable facing the forecourt.
 - The matchday, as the director runs it: the crowd comes (28 s), the teams walk out and play two halves of 36 s with 9 s at half-time, the crowd goes (30 s), and a quiet spell (45 s). Walton Breck Road closes 20 s before the crowd comes and opens at kick-off; it closes again with twenty minutes to go and opens as the last of the crowd leaves.
+- A whole matchday takes about four and a half minutes, and the first walk-out comes about fifteen seconds after the page opens. The first day's road stays open until the last twenty minutes, since the cars already on it when the page opens would hold it shut past kick-off.
+- Cost, measured on 30 November 2026: the tile's own updates take about 0.4 to 0.6 ms a frame on a matchday; the crowd is 84,154 triangles in one draw and the street life at most 80,000; the banners' textures take about 20 MB; the tile's code is 140 KB compressed. On the full board of nine the page's updates take about 2.8 ms a frame. No surfaces flicker.
+
+## Open for the collector
+
+- The Kop's banners, flags, giant flag and mosaics face the pitch, so from the opening view the Kop's own roof hides them; they show from the north side and from the pitch.
+- Banners held up on poles in the Kop's front rows hide a few fans for a moment, as in the photographs; deleting the \`held\` list in \`banners.ts\` takes them away.
+- The Shankly Gates stay shut.
