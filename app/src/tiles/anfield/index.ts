@@ -21,6 +21,7 @@ import meta from './meta';
 import { MODEL_FILES } from './models';
 import { buildPitch } from './pitch';
 import { buildShow } from './show';
+import { KINDS } from './traffic';
 import { AREAS, HERO_SPOTS, LOTS, SEEN, STANDS, STREETS, THINGS } from './plan';
 import { buildStands } from './stands';
 
@@ -112,7 +113,8 @@ function build(k: Build): TileParts {
   for (const t of THINGS) if (!CLAIMED.has(t.id)) label(t.id, t.x, t.h + 1.2, t.z, 1.1);
 
   // --- the traffic: one route there and back, keeping left ---
-  const routes: Route[] = [{ id: 'u', segs: toSegs(thereAndBack(line, st.off, st.loop, st.loop)), speed: st.speed, count: 18 }];
+  // ordinary cars, and among them Liverpool's black cabs
+  const routes: Route[] = [{ id: 'u', segs: toSegs(thereAndBack(line, st.off, st.loop, st.loop)), speed: st.speed, count: 20, types: ['sedan', 'hatch', 'van', 'sedan', 'hatch', 'blackcab', 'blackcab'] }];
 
   // --- parked cars in the Dalglish Stand car park, in two rows either side of its aisle ---
   const parked: ParkedSpot[] = [];
@@ -137,7 +139,7 @@ function build(k: Build): TileParts {
     console.info(`Anfield: what the opening view does not see, by the plan's boxes: ${hidden.map((h) => `${h.id} (behind ${h.by.join(', ')})`).join('; ') || 'nothing'}.`);
   }
 
-  return { routes, parked, heroSpots };
+  return { routes, parked, heroSpots, kinds: KINDS };
 }
 
 const tile: TileDef = {
