@@ -1,7 +1,9 @@
 // The pitch between matches and before them, as the groundstaff keep it: the
 // pop-up sprinklers water it while the crowd comes in and again at half-time,
-// as they do at Anfield, and on a quiet day two ride-on mowers come out of the
-// tunnel and mow it in its stripes. The director (show.ts) tells it the day.
+// as they do at Anfield; on a quiet day two ride-on mowers come out of the
+// tunnel and mow it in its stripes; and on a quiet night the grow-light rigs
+// are raised over it and light it gold, as they are between matches in winter.
+// The director (show.ts) tells it the day.
 
 import * as THREE from 'three';
 import { GeoBuilder } from '../../engine/geo';
@@ -12,7 +14,94 @@ import { SPOT, m } from './plan';
 
 export interface Groundstaff {
   day(d: DayInfo): void;
-  update(dt: number, time: number): void;
+  update(dt: number, time: number, night: number): void;
+}
+
+/**
+ * The grow-light rigs: each a boom on two wheeled A-frames, its lamps in a row
+ * under it, and a soft pool of their light on the grass. They lie folded flat
+ * until they are raised.
+ */
+function growRigs(k: Build): { group: THREE.Group; set(raise: number, lit: number): void } {
+  const group = new THREE.Group();
+  group.name = 'anfield-grow-lights';
+  const L = m(30), H = m(3.4), legs = L / 2 - m(1.5);
+  const b = new GeoBuilder();
+  const FRAME = 0x9aa1a8, DARK = 0x2a2d31, HOOD = 0xdfe3e6;
+  for (const x of [-legs, legs]) {
+    for (const s of [-1, 1]) b.beam([x, 0.12, s * m(2.2)], [x, H, 0], m(0.14), m(0.14), FRAME);
+    b.box(x - m(0.2), 0, -m(2.4), x + m(0.2), m(0.25), m(2.4), DARK, { faces: 'NESWTB' });
+  }
+  b.box(-L / 2, H, -m(0.35), L / 2, H + m(0.4), m(0.35), FRAME, { faces: 'NESWTB' });
+  const lamps = 9, hoods: number[] = [];
+  for (let i = 0; i < lamps; i++) {
+    const x = -L / 2 + m(1.2) + (i * (L - m(2.4))) / (lamps - 1);
+    hoods.push(x);
+    b.box(x - m(0.8), H - m(0.35), -m(0.55), x + m(0.8), H, m(0.55), HOOD, { faces: 'NESWTB' });
+  }
+  const rigGeo = b.build(), mat = k.mat.prop();
+  // the lamps' lit faces and edges, and the light on the grass under them
+  const glowGeo = new THREE.BufferGeometry();
+  {
+    const p: number[] = [];
+    for (const x of hoods) {
+      const y = H - m(0.36), w = m(0.78), d = m(0.53);
+      p.push(x - w, y, -d, x + w, y, d, x + w, y, -d, x - w, y, -d, x - w, y, d, x + w, y, d);
+      // a bright band round the hood's lower edge, which the view from above catches
+      for (const s of [-1, 1]) {
+        const z = s * (m(0.55) + 0.01), y0 = H - m(0.35), y1 = y0 + m(0.12);
+        if (s > 0) p.push(x - w, y0, z, x + w, y0, z, x + w, y1, z, x - w, y0, z, x + w, y1, z, x - w, y1, z);
+        else p.push(x - w, y0, z, x + w, y1, z, x + w, y0, z, x - w, y0, z, x - w, y1, z, x + w, y1, z);
+      }
+    }
+    glowGeo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  }
+  const glowMat = new THREE.MeshBasicMaterial({ color: 0xfff0cf, toneMapped: false, transparent: true });
+  const pool = document.createElement('canvas');
+  pool.width = 128;
+  pool.height = 64;
+  {
+    const c = pool.getContext('2d')!;
+    const grad = c.createRadialGradient(64, 32, 2, 64, 32, 64);
+    grad.addColorStop(0, 'rgba(255,214,150,1)');
+    grad.addColorStop(0.55, 'rgba(255,200,120,0.55)');
+    grad.addColorStop(1, 'rgba(255,190,110,0)');
+    c.fillStyle = grad;
+    c.fillRect(0, 0, 128, 64);
+  }
+  const poolTex = new THREE.CanvasTexture(pool);
+  poolTex.colorSpace = THREE.SRGBColorSpace;
+  const poolMat = new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const poolGeo = new THREE.PlaneGeometry(L * 1.15, m(17)).rotateX(-Math.PI / 2);
+  const rigs: THREE.Object3D[] = [];
+  for (const dx of [-m(17), m(17)]) {
+    for (const dz of [-m(37.5), -m(12.5), m(12.5), m(37.5)]) {
+      const rig = new THREE.Group();
+      rig.position.set(SPOT.x + dx, 0.03, SPOT.z + dz);
+      const body = new THREE.Group();
+      body.add(new THREE.Mesh(rigGeo, mat), new THREE.Mesh(glowGeo, glowMat));
+      rig.add(body);
+      const light = new THREE.Mesh(poolGeo, poolMat);
+      light.position.y = 0.07;
+      light.renderOrder = 2;
+      rig.add(light);
+      rigs.push(body);
+      group.add(rig);
+    }
+  }
+  group.visible = false;
+  k.group.add(group);
+  return {
+    group,
+    set(raise, lit) {
+      group.visible = raise > 0;
+      if (!group.visible) return;
+      const e = raise * raise * (3 - 2 * raise);
+      for (const r of rigs) r.scale.y = 0.06 + 0.94 * e;
+      glowMat.opacity = lit;
+      poolMat.opacity = lit * 0.6;
+    },
+  };
 }
 
 /** How far a sprinkler throws, how high its jet rises, and how many drops are in the air from each. */
@@ -81,17 +170,32 @@ export function buildGroundstaff(k: Build): Groundstaff {
   });
   const SPEED = 3.4;
 
-  let part: DayInfo['part'] = 'quiet', t = 0, phase = 'off', halftime = 0;
+  // --- the grow lights, on a quiet night: raised, lit, and lowered again before the crowd comes ---
+  const rigs = growRigs(k);
+  let dark = false;
+
+  let part: DayInfo['part'] = 'quiet', t = 0, phase = 'off', halftime = 0, night = 0;
   return {
     day(d) {
       if (d.phase === 'halftime' && phase !== 'halftime') halftime = 0;
-      if (d.part === 'quiet' && part !== 'quiet') for (const w of mowers) Object.assign(w, { at: 0, leg: 0, home: false });
+      if (d.part === 'quiet' && part !== 'quiet') {
+        for (const w of mowers) Object.assign(w, { at: 0, leg: 0, home: false });
+        // a quiet spell that starts after dark is the grow lights', not the mowers'
+        dark = night > 0.45;
+      }
       part = d.part;
       t = d.t;
       phase = d.phase;
     },
-    update(dt, time) {
+    update(dt, time, nightNow) {
+      night = nightNow;
       halftime += dt;
+      // the grow lights: up in three seconds, lit, off, and down again
+      if (part === 'quiet' && dark) {
+        const raise = Math.max(0, Math.min(1, (t - 1.5) / 3, (44 - t) / 3));
+        const lit = Math.max(0, Math.min(1, (t - 5) / 1.2, (40.5 - t) / 1.2));
+        rigs.set(raise, lit);
+      } else rigs.set(0, 0);
       // the sprinklers, with a second to rise and a second to drop
       const run = (from: number, to: number, now: number): number => Math.max(0, Math.min(1, now - from, to - now));
       const grow = part === 'arrive' ? run(BEFORE[0], BEFORE[1], t) : phase === 'halftime' ? run(HALFTIME[0], HALFTIME[1], halftime) : 0;
@@ -116,7 +220,7 @@ export function buildGroundstaff(k: Build): Groundstaff {
 
       // the mowers, on a quiet day only
       for (const w of mowers) {
-        if (part !== 'quiet' || t < w.start) {
+        if (part !== 'quiet' || dark || t < w.start) {
           w.mesh.visible = false;
           continue;
         }

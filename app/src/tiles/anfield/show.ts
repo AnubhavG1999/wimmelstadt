@@ -199,7 +199,7 @@ export function buildShow(k: Build): Show {
       boards.day(info);
       boards.update(dt, time);
       staff.day(info);
-      staff.update(dt, time);
+      staff.update(dt, time, night);
       life.update(dt, time, night);
       banners.update(dt, time, night);
 
