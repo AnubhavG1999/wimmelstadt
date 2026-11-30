@@ -15,6 +15,7 @@ import { buildPath } from '../../engine/paths';
 import { clearOfStreets, finishStreets, lampsAlong, street } from '../../engine/roads';
 import type { SignDef } from '../../engine/signs';
 import type { Build, HeroSpot, ParkedSpot, Route, TileDef, TileParts } from '../../engine/tile';
+import { MARK_SIGNS, hangMarks } from './marks';
 import { MODEL_FILES } from './models';
 import { buildPitch } from './pitch';
 import { AREAS, HERO_SPOTS, LOTS, SEEN, STANDS, STREETS, THINGS } from './plan';
@@ -39,6 +40,7 @@ const SIGNS: SignDef[] = [
   ...LOTS.filter((l, i) => !CLAIMED.has(l.id) && LOTS.findIndex((o) => o.name === l.name) === i).map((l) => nameSign(l.id, l.name)),
   ...THINGS.filter((t) => !CLAIMED.has(t.id)).map((t) => nameSign(t.id, t.name)),
   ...MODEL_FILES.flatMap((f) => f.signs),
+  ...MARK_SIGNS,
 ];
 
 /** Colours of what is still blockout: plain, so that nothing is mistaken for what will be built. */
@@ -78,6 +80,7 @@ function build(k: Build): TileParts {
   // --- the stands, and the pitch with everything round it ---
   buildStands(k);
   buildPitch(k);
+  hangMarks(k);
 
   // --- what stands round the ground: each file of models builds its own lots and things ---
   for (const f of MODEL_FILES) {

@@ -118,7 +118,15 @@ export function buildPitch(k: Build): void {
 
   // --- the tunnel, beside the halfway line, and a dugout either side of it ---
   const xf = g.x0;
-  b.box(xf - m(5), 0, tz - m(2.2), xf + m(0.2), m(3), tz + m(2.2), VOID, { faces: 'ET' });
+  // the tunnel's mouth: a dark passage open to the pitch, with the This Is Anfield sign on its back wall (marks.ts)
+  {
+    const xb = xf - m(5), z0 = tz - m(2.2), z1 = tz + m(2.2), y1 = m(3);
+    b.quad([xb, 0, z1], [xb, 0, z0], [xb, y1, z0], [xb, y1, z1], [1, 0, 0], VOID);
+    b.quad([xb, 0, z0], [xf + m(0.2), 0, z0], [xf + m(0.2), y1, z0], [xb, y1, z0], [0, 0, 1], VOID);
+    b.quad([xf + m(0.2), 0, z1], [xb, 0, z1], [xb, y1, z1], [xf + m(0.2), y1, z1], [0, 0, -1], VOID);
+    b.quad([xb, y1, z0], [xf + m(0.2), y1, z0], [xf + m(0.2), y1, z1], [xb, y1, z1], [0, -1, 0], VOID);
+    b.quad([xb, 0.02, z0], [xf + m(0.2), 0.02, z0], [xf + m(0.2), 0.02, z1], [xb, 0.02, z1], [0, 1, 0], 0x3a3b3f);
+  }
   for (const s of [-1, 1]) b.box(xf - m(5), 0, tz + s * m(2.2) - m(0.2), xf + m(1.5), m(3.2), tz + s * m(2.2) + m(0.2), FASCIA, { faces: 'NESWT' });
   b.box(xf - m(0.5), m(3), tz - m(2.6), xf + m(1.5), m(3.4), tz + m(2.6), FASCIA, { faces: 'NESWTB' });
   for (const s of [-1, 1]) {
