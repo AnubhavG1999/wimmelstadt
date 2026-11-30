@@ -193,7 +193,7 @@ export function buildShow(k: Build): Show {
 
       // the streets and the Kop's banners hear where the day is
       const lengths: Record<string, number> = { arrive: DAY[0][1], match: 0, leave: DAY[2][1], quiet: DAY[3][1] };
-      const info: DayInfo = { part, t, length: lengths[part], phase: match.phase, away: away ? away.colours : null, rival: away?.rival ?? null, legends, code: away?.code ?? 'VIS', mood, score: [match.score[0], match.score[1]], road: ROAD.state };
+      const info: DayInfo = { part, t, length: lengths[part], phase: match.phase, away: away ? away.colours : null, rival: away?.rival ?? null, legends, code: away?.code ?? 'VIS', name: away?.name ?? 'Visitors', mood, score: [match.score[0], match.score[1]], road: ROAD.state };
       life.day(info);
       banners.day(info);
       boards.day(info);

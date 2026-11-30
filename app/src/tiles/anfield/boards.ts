@@ -141,7 +141,7 @@ export function buildBoards(k: Build): Boards {
     day(d) {
       on = d.part !== 'quiet';
       scoring = d.mood === 'goal';
-      const want = d.legends ? `LFC LEGENDS v ${d.code}` : d.code === 'VIS' ? 'WELCOME TO ANFIELD' : `LIVERPOOL v ${d.code}`;
+      const want = d.legends ? `LFC LEGENDS v ${d.name.toUpperCase()}` : d.rival === 'derby' ? 'THE MERSEYSIDE DERBY' : d.code === 'VIS' ? 'WELCOME TO ANFIELD' : `LIVERPOOL v ${d.name.toUpperCase()}`;
       if (want !== fixture) {
         fixture = want;
         matchday(day.ctx, fixture);
