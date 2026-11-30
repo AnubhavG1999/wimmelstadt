@@ -73,7 +73,7 @@ export function fitText(ctx: CanvasRenderingContext2D, text: string, x: number, 
 // ---------------------------------------------------------------------------
 
 /** How the crest is coloured: in full colour, or in one colour as a relief in silver. */
-type CrestInk = 'colour' | 'silver';
+export type CrestInk = 'colour' | 'silver';
 
 /**
  * The full crest, drawn in a box 244 wide and 333 high, scaled to fill (w, h):
@@ -81,7 +81,7 @@ type CrestInk = 'colour' | 'silver';
  * shield with LIVERPOOL and FOOTBALL CLUB and the Liver bird, a flame either
  * side, and the ribbon with EST·1892 curling under it.
  */
-function crest(ctx: CanvasRenderingContext2D, w: number, h: number, ink: CrestInk, ground: string | null = null): void {
+export function crest(ctx: CanvasRenderingContext2D, w: number, h: number, ink: CrestInk, ground: string | null = null): void {
   if (ground) {
     ctx.fillStyle = ground;
     ctx.fillRect(0, 0, w, h);

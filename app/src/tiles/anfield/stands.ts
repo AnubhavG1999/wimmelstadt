@@ -204,7 +204,7 @@ export function boxes(b: GeoBuilder, xa: number, xb: number, z: number, y0: numb
 // ---------------------------------------------------------------------------
 
 /** Where each stand's frame stands on the board, and how it is turned: its back faces away from the pitch. */
-interface Frame { stand: Stand; x: number; z: number; yaw: number; length: number; mid: number }
+export interface Frame { stand: Stand; x: number; z: number; yaw: number; length: number; mid: number }
 
 /** Each stand's frame: its origin at the middle of its front wall, `length` its outline's length, `mid` where the pitch's middle is along it (in metres). */
 function frames(): Record<string, Frame> {
@@ -310,7 +310,7 @@ export const SEAT_ROWS: SeatRow[] = (() => {
 })();
 
 /** Where a point in a stand's frame stands on the board. */
-function toBoard(f: Frame): (x: number, y: number, z: number) => V3 {
+export function toBoard(f: Frame): (x: number, y: number, z: number) => V3 {
   const c = Math.cos(f.yaw), s = Math.sin(f.yaw);
   return (x, y, z) => [f.x + x * c - z * s, y, f.z + x * s + z * c];
 }
