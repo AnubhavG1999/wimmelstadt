@@ -662,6 +662,8 @@ async function postcard(id?: string, hour = 13): Promise<string> {
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   const v = new THREE.Vector3(), m = new THREE.Matrix4();
   const see = (): void => {
+    // a copy that its tile has put away with a matrix of noughts is nowhere, and counts for nothing
+    if (!Number.isFinite(v.x + v.y + v.z)) return;
     // only what stands or flies over the tile itself: a thing that was put out of sight somewhere far off is not in the picture
     if (v.x < t.x + TILE.x0 - 30 || v.x > t.x + TILE.x1 + 30 || v.z < t.z + TILE.z0 - 30 || v.z > t.z + TILE.z1 + 30 || v.y < BASE.bottom - 1 || v.y > 700) return;
     const x = v.dot(across), y = v.dot(upward);
