@@ -17,6 +17,7 @@ import type { SignDef } from '../../engine/signs';
 import type { Build } from '../../engine/tile';
 import { BIRD_H, H as BIRD_FULL, PATH, RULE, W as BIRD_W } from './liverbird';
 import { STANDS, THINGS, m } from './plan';
+import { FRAMES, STAND_MARKS, toBoard } from './stands';
 import { ALBERT_SCREEN, CRESTS as WALTON_CRESTS } from './walton';
 
 // ---------------------------------------------------------------------------
@@ -376,27 +377,29 @@ const crestIn = (ink: CrestInk) => (c: CanvasRenderingContext2D, w: number, h: n
 
 /** Hangs every mark on what is built: each a hair in front of its wall, facing out from it. */
 export function hangMarks(k: Build): void {
-  const by = (id: string) => STANDS.find((s) => s.id === id)!;
-  const kop = by('kop'), main = by('main'), dal = by('dalglish'), ar = by('anfield-road');
-  const kopX = (kop.x0 + kop.x1) / 2 - m(6.5), pitchZ = (dal.z0 + dal.z1) / 2 - m(-2);
+  const main = STANDS.find((s) => s.id === 'main')!;
 
-  // the Kop's brick tower on Walton Breck Road: the crest in colour, and The Kop under it
-  const tower = { x: kopX - m(8), z: kop.z0 + m(53) + 0.03 };
-  decal(k, CREST_PX, crestIn('colour'), tower.x, m(12), tower.z, 0, 1, m(5));
-  decal(k, [512, 160], (c, w, h) => onBrick(c, w, h, ['The Kop']), tower.x, m(7.6), tower.z, 0, 1, m(1.9));
-  // small, at the middle of the Kop's fascia, over the pitch
-  decal(k, [128, 175], crestIn('colour'), kopX, m(18), kop.z0 + m(-1.92), 0, -1, m(1.8));
-
-  // the Main Stand: a crest in silver high on the brick at each end
-  decal(k, CREST_PX, crestIn('silver'), main.x1 - m(32), m(19), main.z1 - m(1) + 0.03, 0, 1, m(5));
-  decal(k, CREST_PX, crestIn('silver'), main.x1 - m(42), m(19), main.z0 + m(1) - 0.03, 0, -1, m(5));
-
-  // the Anfield Road Stand's crest, on its corner tower by the Shankly Gates, facing the car park
-  decal(k, CREST_PX, crestIn('colour'), ar.x1 + 0.03, m(9), ar.z1 - m(10), 1, 0, m(5));
-
-  // the Sir Kenny Dalglish Stand's name, on its end towers in the car park and along its fascia over the pitch
-  for (const zl of [-48, 48]) decal(k, [276, 240], (c, w, h) => onBrick(c, w, h, ['Sir Kenny', 'Dalglish', 'Stand']), dal.x0 + m(38) + 0.03, m(13), pitchZ - m(zl) - m(2), 1, 0, m(5));
-  decal(k, [1024, 64], (c, w, h) => fitText(c, 'Sir Kenny Dalglish Stand', w / 2, h * 0.55, w * 0.96, h * 0.82, SERIF, CLUB_RED), dal.x0 + m(-1.45), m(20.4), pitchZ, -1, 0, m(1.7));
+  // The club's marks on the stands' walls, where each stand's own file says (MARKS there): the crest in
+  // colour or in silver, and lettering, each given in its stand's frame and hung a hair in front of its wall.
+  for (const [id, marks] of Object.entries(STAND_MARKS)) {
+    const f = FRAMES[id], at = toBoard(f), c = Math.cos(f.yaw), sn = Math.sin(f.yaw);
+    for (const mk of marks) {
+      const nx = mk.n[0] * c - mk.n[1] * sn, nz = mk.n[0] * sn + mk.n[1] * c;
+      const [x, y, z] = at(m(mk.at[0]), m(mk.at[1]), m(mk.at[2]));
+      const px = x + nx * 0.03, pz = z + nz * 0.03;
+      if (mk.crest) decal(k, mk.h < 3 ? [128, 175] : CREST_PX, crestIn(mk.crest), px, y, pz, nx, nz, m(mk.h));
+      else if (mk.words) {
+        const lines = mk.words, aspect = mk.aspect ?? 3.2;
+        // tall enough for its lines, and no wider than the sheet allows
+        const hpx = Math.round(Math.min(96 * lines.length, 1024 / aspect, 288));
+        const ink = mk.ink ?? CLUB_RED, edge = mk.edge === undefined ? WHITE : mk.edge, face = mk.sans ? SANS : SERIF;
+        decal(k, [Math.round(hpx * aspect), hpx], (cx, w, h) => {
+          const lh = h / lines.length;
+          lines.forEach((line, i) => fitText(cx, line, w / 2, lh * (i + 0.55), w * 0.94, lh * 0.8, face, ink, edge ? { color: edge, width: Math.max(2, lh * 0.08) } : undefined));
+        }, px, y, pz, nx, nz, m(mk.h));
+      }
+    }
+  }
 
   // This Is Anfield, on the wall at the back of the tunnel, where the players pass it on the way out
   k.sign('anfield-this-is-anfield', main.x1 - m(5) + 0.04, m(1.9), m(2.5), 1, 0, m(1.1));

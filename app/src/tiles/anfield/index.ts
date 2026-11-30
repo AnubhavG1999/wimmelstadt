@@ -24,7 +24,7 @@ import { buildPitch } from './pitch';
 import { buildShow } from './show';
 import { KINDS } from './traffic';
 import { AREAS, HERO_SPOTS, LOTS, PARKING, SEEN, STANDS, STREETS, THINGS } from './plan';
-import { CLAD, CLAD_WHITE, buildStands } from './stands';
+import { CLAD, CLAD_WHITE, STAND_SIGNS, buildStands } from './stands';
 
 /** The way the view the tile opens with looks back from: a board that faces it is read square on. */
 const TO_VIEW: [number, number] = [0.669, 0.743];
@@ -45,6 +45,7 @@ const SIGNS: SignDef[] = [
   ...LOTS.filter((l, i) => !CLAIMED.has(l.id) && LOTS.findIndex((o) => o.name === l.name) === i).map((l) => nameSign(l.id, l.name)),
   ...THINGS.filter((t) => !CLAIMED.has(t.id)).map((t) => nameSign(t.id, t.name)),
   ...MODEL_FILES.flatMap((f) => f.signs),
+  ...STAND_SIGNS,
   ...MARK_SIGNS,
 ];
 

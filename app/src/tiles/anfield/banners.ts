@@ -40,7 +40,7 @@ import { BIRD_H, H as BIRD_FULL, W as BIRD_W } from './liverbird';
 import { bird, crest } from './marks';
 import type { Phase } from './match';
 import { m } from './plan';
-import { FRAMES, SEATING, SEAT_ROWS, toBoard, type Frame, type SeatRow } from './stands';
+import { FRAMES, SEATING, SEAT_ROWS, toBoard, type Frame, type SeatRow } from './standkit';
 
 export interface Banners {
   /** Where the day is, on every frame. */

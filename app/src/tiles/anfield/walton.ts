@@ -22,7 +22,7 @@ import type { SignDef } from '../../engine/signs';
 import type { Build } from '../../engine/tile';
 import type { ModelFile } from './models';
 import { AREAS, LOTS, STREETS, THINGS, m } from './plan';
-import { BRICK, BRICK_DARK, FRAMES, RED_FRAME, VOID } from './stands';
+import { BRICK, BRICK_DARK, FRAMES, RED_FRAME, VOID } from './standkit';
 
 // ---------------------------------------------------------------------------
 // Colours. The brick, the red cladding and the dark of a hole are the stands'

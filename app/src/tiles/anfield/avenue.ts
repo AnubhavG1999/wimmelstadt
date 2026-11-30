@@ -32,7 +32,7 @@ import type { SignDef } from '../../engine/signs';
 import type { Build } from '../../engine/tile';
 import type { ModelFile } from './models';
 import { AREAS, STANDS, THINGS, m } from './plan';
-import { BRICK, BRICK_DARK, CONCRETE, RED_FRAME, STEEL_DARK } from './stands';
+import { BRICK, BRICK_DARK, CONCRETE, RED_FRAME, STEEL_DARK } from './standkit';
 
 // ---------------------------------------------------------------------------
 // Where things are, from the plan

@@ -49,7 +49,7 @@ import { CROSSINGS, LEAVE, stops, type Crossing } from './cordon';
 import type { DayInfo } from './day';
 import { bird, crest } from './marks';
 import { AREAS, HERO_SPOTS, LOTS, PARKING as PARKED_AT, STREETS, THINGS, m } from './plan';
-import { FRAMES } from './stands';
+import { FRAMES } from './standkit';
 
 export interface Life {
   /** Where the day is, on every frame. */

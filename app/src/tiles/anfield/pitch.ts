@@ -9,7 +9,7 @@
 import { interior, type GeoBuilder } from '../../engine/geo';
 import type { Build } from '../../engine/tile';
 import { PITCH, SPOT, STANDS, m } from './plan';
-import { FASCIA, LED_RED, STEEL_DARK, VOID } from './stands';
+import { FASCIA, LED_RED, STEEL_DARK, VOID } from './standkit';
 
 const GRASS_A = 0x4f9b40, GRASS_B = 0x5cab4b, LINE = 0xf4f4ee, NET = 0xe9ecef, FLAG = 0xd71920;
 /** Heights: the stripes lie on the ground, and the lines a little over them. */

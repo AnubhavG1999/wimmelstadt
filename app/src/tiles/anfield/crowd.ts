@@ -22,7 +22,7 @@ import { patch, toon } from '../../engine/look/materials';
 import type { Build } from '../../engine/tile';
 import { LIVERPOOL } from './kits';
 import { m } from './plan';
-import { SEAT_ROWS } from './stands';
+import { SEAT_ROWS } from './standkit';
 
 /** What the crowd is doing. */
 export type Mood = 'empty' | 'seated' | 'standing' | 'scarves' | 'goal' | 'away-goal' | 'leaving';
