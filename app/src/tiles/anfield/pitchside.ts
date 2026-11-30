@@ -35,12 +35,12 @@ function standing(body: number, legs: number, arms: number, skin: number, cap: n
   return b.build();
 }
 
-/** A photographer kneeling on one knee, a camera with a long pale lens held up, facing +x. */
+/** A photographer kneeling on one knee in the yellow bib they wear at the touchline, a camera with a long pale lens held up, facing +x. */
 function kneeling(skin: number): THREE.BufferGeometry {
   const b = new GeoBuilder();
   const w = m(0.42);
   b.box(-m(0.35), 0, -w / 2, m(0.15), m(0.45), w / 2, DARK, { faces: 'NESWT' });
-  b.box(-m(0.2), m(0.42), -w / 2, m(0.08), m(1.0), w / 2, DARK, { faces: 'NESWTB' });
+  b.box(-m(0.2), m(0.42), -w / 2, m(0.08), m(1.0), w / 2, 0xe3d94a, { faces: 'NESWTB' });
   b.box(-m(0.15), m(1.0), -m(0.1), m(0.05), m(1.24), m(0.1), skin, { faces: 'NESWTB' });
   // the camera, and the lens reaching forward from it
   b.box(m(0.05), m(0.95), -m(0.09), m(0.2), m(1.12), m(0.09), DARK, { faces: 'NESWTB' });

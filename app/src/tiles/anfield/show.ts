@@ -113,6 +113,16 @@ export function buildShow(k: Build): Show {
     } else if (e.kind === 'chance') {
       feel('standing');
       calm = 2.5;
+    } else if (e.kind === 'moment') {
+      // the crowd rises for a great save, for Klopp's fist pumps, for a keeper's wobble on the line
+      if (calm <= 0 || mood === 'standing') {
+        feel('standing');
+        calm = e.what === 'fist pumps' ? 5 : 2.5;
+      }
+    } else if (e.kind === 'shootout') {
+      // each penalty of a shoot-out: a roar when Liverpool score, a groan when the visitors do
+      feel(e.scored ? (e.side === 'home' ? 'goal' : 'away-goal') : 'standing');
+      calm = 3;
     } else if (e.kind === 'kickoff') {
       feel('seated');
       if (ROAD.state !== 'open') road('reopening');
