@@ -196,7 +196,7 @@ export const THINGS: Thing[] = [
   { id: 'flagpole', name: 'Great Eastern flagpole', x: 55.6, z: 64, h: m(20) },
   { id: 'shankly-gates', name: 'Shankly Gates', x: 69, z: -84, h: m(6) },
   { id: 'players-entrance', name: "Players' entrance", x: -50, z: -60, h: m(4) },
-  { id: 'scoreboard', name: 'Scoreboard', x: 34, z: 38, h: m(22) },
+  { id: 'scoreboard', name: 'Scoreboard', x: 31.6, z: 36.3, h: m(15) },
 ];
 
 // ---------------------------------------------------------------------------

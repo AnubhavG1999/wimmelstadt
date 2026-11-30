@@ -183,7 +183,7 @@ function kopRoof(b: B): void {
 function kopFascia(k: Build, b: B, f: Frame): void {
   b.box(m(X_WF), m(16.4), m(-1.5), m(X_E + 0.3), m(20.75), m(-0.9), CLAD, { faces: 'NESWTB' });
   b.box(m(X_WF), m(15.1), m(-1.45), m(X_E + 0.3), m(16.4), m(-0.95), LED_RED, { faces: 'NEWB', win: interior(1.2) });
-  // the walkway, on posts from the fascia's top; the scoreboard's hanger in the south corner (pitch.ts) is fixed to it
+  // the walkway, on posts from the fascia's top (the scoreboard's corner block runs in under this fascia at its east end: scoreboard.ts)
   b.box(m(X_WF + 0.6), m(21.9), m(-1.4), m(X_E), m(22.15), m(0.25), STEEL_DARK, { faces: 'NESWTB' });
   for (let x = X_WF + 2.4; x < X_E; x += 5.5) bar(b, [x, 20.75, -0.9], [x, 21.9, -0.9], 0.3, STEEL_DARK);
   floods(k, b, X_WF + 2, X_E - 1, -0.7, 22.95, 5.5, toBoard(f));

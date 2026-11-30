@@ -21,7 +21,7 @@ export interface DayInfo {
   rival: 'derby' | 'big' | null;
   /** The Legends play today. */
   legends: boolean;
-  /** The visitors' three letters, as on the scoreboard, and their name in full. */
+  /** The visitors' three letters, as on a television's score graphic, and their name in full. */
   code: string;
   name: string;
   /** What the crowd in the stands is doing: sitting, on its feet, scarves up, a goal. */

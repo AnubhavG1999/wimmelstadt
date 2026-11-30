@@ -24,8 +24,7 @@ import type { DayInfo } from './day';
 import { createLife } from './life';
 import { CLUBS, LEGENDS, LIVERPOOL, SQUAD, type Club, type Kit, type Player } from './kits';
 import { createMatch, type Match, type MatchEvent, type Team } from './match';
-import { scoreboardCorner } from './pitch';
-import { buildScoreboard, scoreboardPlace } from './scoreboard';
+import { buildScoreboard } from './scoreboard';
 
 /** The parts of a matchday, in order, and how long each lasts in seconds. The match's own parts are timed by the match. */
 const DAY = [
@@ -76,6 +75,16 @@ function elevenOf(list: Player[]): Player[] {
   return side.length === 11 ? side : plainSide();
 }
 
+/**
+ * The scoreboard's clock at a minute of the match, as 58:20. A half is played
+ * in well under a minute, so the seconds are shown in twenties: any finer and
+ * they would be a blur, and the screen would be drawn again on every frame.
+ */
+function clockOf(minute: number): string {
+  const mm = Math.min(90, Math.floor(minute)), ss = mm >= 90 ? 0 : Math.floor((minute - mm) * 3) * 20;
+  return `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+}
+
 export interface Show {
   update(dt: number, time: number, night: number): void;
 }
@@ -83,7 +92,7 @@ export interface Show {
 export function buildShow(k: Build): Show {
   const crowd: Crowd = createCrowd(k);
   const match: Match = createMatch(k);
-  const board = buildScoreboard(k, scoreboardPlace(scoreboardCorner()));
+  const board = buildScoreboard(k);
   const life = createLife(k), banners = createBanners(k), boards = buildBoards(k), staff = buildGroundstaff(k), lightShow = buildLightShow(k), pitchside = buildPitchside(k);
 
   // the visitors, in turn from a club chosen by chance
@@ -243,17 +252,16 @@ export function buildShow(k: Build): Show {
       life.update(dt, time, night);
       banners.update(dt, time, night);
 
-      // the scoreboard: the score and the clock while the match is on, and words before, between and after
-      const code = away?.code ?? 'VIS', home = legends ? 'LFC' : 'LIV', [sh, sa] = match.score;
-      const ph = match.phase;
-      if (ph === 'first' || ph === 'second') board.show({ home, away: code, score: [sh, sa], clock: `${Math.min(90, Math.floor(match.minute))}'` });
-      else if (ph === 'halftime') board.show({ words: `HALF TIME  ${home} ${sh}-${sa} ${code}` });
-      else if (ph === 'fulltime' || ph === 'leaving' || part === 'leave') board.show({ words: `FULL TIME  ${home} ${sh}-${sa} ${code}` });
+      // the scoreboard: the two names with the goals and the clock while the match is on, the fixture before it, and words on a quiet day
+      const code = away?.code ?? 'VIS', [sh, sa] = match.score, ph = match.phase;
+      const names = { home: legends ? 'LFC LEGENDS' : 'LIVERPOOL FC', away: (away?.short ?? 'Visitors').toUpperCase() };
+      if (ph === 'first' || ph === 'second') board.show({ ...names, score: [sh, sa], clock: clockOf(match.minute) });
+      else if (ph === 'halftime') board.show({ ...names, score: [sh, sa], clock: 'HT' });
+      else if (ph === 'fulltime' || ph === 'leaving' || part === 'leave') board.show({ ...names, score: [sh, sa], clock: 'FT' });
       else if (ph === 'walkout' || ph === 'lineup' || part === 'arrive') {
         // on the two derbies the fixture takes turns with the day's own name
         const title = code === 'EVE' ? 'MERSEYSIDE DERBY' : code === 'MUN' ? 'NORTH WEST DERBY' : null;
-        const fixture = legends ? `LEGENDS  LFC v ${code}` : `${home} v ${code}`;
-        board.show({ words: title && Math.floor(time / 4) % 2 ? title : fixture });
+        board.show(title && Math.floor(time / 4) % 2 ? { words: title } : names);
       }
       else board.show({ words: 'WELCOME TO ANFIELD' });
     },

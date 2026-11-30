@@ -9,7 +9,8 @@
 import { interior, type GeoBuilder } from '../../engine/geo';
 import type { Build } from '../../engine/tile';
 import { PITCH, SPOT, STANDS, m } from './plan';
-import { FASCIA, LED_RED, STEEL_DARK, VOID } from './standkit';
+import { buildScoreboardBlock } from './scoreboard';
+import { FASCIA, LED_RED, VOID } from './standkit';
 
 const GRASS_A = 0x4f9b40, GRASS_B = 0x5cab4b, LINE = 0xf4f4ee, NET = 0xe9ecef, FLAG = 0xd71920;
 /** Heights: the stripes lie on the ground, and the lines a little over them. */
@@ -19,12 +20,6 @@ const Y_GRASS = 0.03, Y_LINE = 0.038;
 export function grassEdges(): { x0: number; x1: number; z0: number; z1: number } {
   const by = (id: string) => STANDS.find((s) => s.id === id)!;
   return { x0: by('main').x1, x1: by('dalglish').x0, z0: by('anfield-road').z1, z1: by('kop').z0 };
-}
-
-/** Where the scoreboard's housing hangs, in the south corner. */
-export function scoreboardCorner(): { x: number; z: number } {
-  const g = grassEdges();
-  return { x: g.x1 - m(3), z: g.z1 - m(3) };
 }
 
 /** A white line on the grass from (x0, z0) to (x1, z1), `w` metres wide. */
@@ -146,11 +141,9 @@ export function buildPitch(k: Build): void {
     for (let z = Math.min(z0, z1); z < Math.max(z0, z1); z += m(1.4)) line(b, ax + aw, z, ax + aw, z + m(0.8), 0.15);
   }
 
-  // --- the scoreboard: long, low and red, hung across the south corner at the upper tier's height ---
-  // (its face is a board of the tile's own, which the director keeps up to date: scoreboard.ts)
-  const sc = scoreboardCorner(), yaw = -Math.PI / 4;
-  b.obox(sc.x, m(15), sc.z, m(6), m(1.4), m(0.5), yaw, 0x1b1b1f, { faces: 'NESWTB' });
-  b.beam([sc.x, m(16.4), sc.z], [sc.x + m(2), m(22), sc.z + m(2)], m(0.15), m(0.15), STEEL_DARK);
+  // --- the scoreboard: the block across the south corner that carries it, with the frame its screen sits in ---
+  // (the screen itself is a board of the tile's own, which the director keeps up to date: scoreboard.ts)
+  buildScoreboardBlock(b);
 
   // --- the light of the floodlights on the pitch at night ---
   for (const [dx, dz] of [[-0.25, -0.3], [0.25, -0.3], [-0.25, 0.3], [0.25, 0.3], [0, 0]]) {
