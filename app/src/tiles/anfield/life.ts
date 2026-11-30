@@ -62,10 +62,12 @@ export interface Life {
 // How many, how fast
 // ---------------------------------------------------------------------------
 
+/** A phone or a tablet, which the page asks less of, as main.ts does for its shadows and smoothing. */
+const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 /** The most figures the streets hold at once: fans, stewards, police, sellers and visitors. */
-const MAX = 2800;
+const MAX = COARSE ? 2000 : 2800;
 /** How much heavier the matchday's flows are than the rates below: the collector asked for the streets dense and full of life. */
-const DENSITY = 1.35;
+const DENSITY = COARSE ? 1.0 : 1.35;
 /** People walk briskly on a matchday, since the day is short: units a second. */
 const PACE = { arrive: 1.6, leave: 1.6, quiet: 1.0, cross: 3.2, run: 2.3 };
 /** One stride, both feet, in units: it sets how fast the legs swing for a pace. */
