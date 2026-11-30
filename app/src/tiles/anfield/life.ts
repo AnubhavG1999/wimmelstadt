@@ -1411,7 +1411,8 @@ function start(k: Build): { day(d: DayInfo): void; update(dt: number, time: numb
   }
   // police vans, off the carriageway: on the park side of Anfield Road, and in Paisley Square
   const policeLamps: V3[] = [];
-  for (const [x, z, yaw] of [[-64, ROAD_AREA.z0 + 1.5, 0], [-64, SQUARE.z0 + 3.1, 0]] as const) {
+  // (the one in the square stands clear of the foot of the Main Stand's broad stair, which comes down at the square's west side)
+  for (const [x, z, yaw] of [[-64, ROAD_AREA.z0 + 1.5, 0], [-49, SQUARE.z0 + 3.1, 0]] as const) {
     policeLamps.push(...policeVan(mdB, mdT, x, z, yaw));
     foot(x, z, yaw, m(3.1), m(1.05));
   }

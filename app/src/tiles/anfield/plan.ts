@@ -84,18 +84,20 @@ export interface Stand {
 }
 
 /**
- * Heights from "Heights side by side" in anfield-the-stadium.md, some of them
- * estimates from photographs. The outlines are OpenStreetMap's, turned onto the
- * board, and they overlap at the corners, where the stands meet.
+ * Heights as the stands are built (stand-*.ts), which their builders took from
+ * "Heights side by side" in anfield-the-stadium.md and from the photographs.
+ * The outlines are OpenStreetMap's, turned onto the board, and they overlap at
+ * the corners, where the stands meet.
  */
 export const STANDS: Stand[] = [
-  // a steel truss 20 m deep on 28 m towers, the tallest thing on the ground: 9 m over the Anfield Road Stand's roof
-  { id: 'main', name: 'Main Stand', x0: -67.6, z0: -49.7, x1: -19.3, z1: 49.7, faces: 'e', fascia: m(28), top: m(48.5), back: m(22) },
-  // the lowest of the four, one tier, its truss along the front edge of the roof
-  { id: 'kop', name: 'The Kop', x0: -29.1, z0: 38.5, x1: 52.8, z1: 76.3, faces: 'n', fascia: m(17), top: m(24), back: m(17) },
-  { id: 'dalglish', name: 'Sir Kenny Dalglish Stand', x0: 33.2, z0: -39.2, x1: 58.4, z1: 36.4, faces: 'w', fascia: m(22), top: m(28.5), back: m(20) },
-  // rebuilt with an upper tier in 2023-24; its truss is inside the roof
-  { id: 'anfield-road', name: 'Anfield Road Stand', x0: -38.2, z0: -82.6, x1: 57.7, z1: -38.5, faces: 's', fascia: m(30), top: m(38), back: m(34) },
+  // an arched truss on 28 m lattice towers, the tallest thing on the ground: its top chord reaches 49 m
+  { id: 'main', name: 'Main Stand', x0: -67.6, z0: -49.7, x1: -19.3, z1: 49.7, faces: 'e', fascia: m(28), top: m(49), back: m(22) },
+  // the lowest of the four, one tier, its truss a third of the way back over a nearly level roof
+  { id: 'kop', name: 'The Kop', x0: -29.1, z0: 38.5, x1: 52.8, z1: 76.3, faces: 'n', fascia: m(20.4), top: m(27.2), back: m(23.4) },
+  // a lattice girder lying along its roof, well back from the front edge
+  { id: 'dalglish', name: 'Sir Kenny Dalglish Stand', x0: 33.2, z0: -39.2, x1: 58.4, z1: 36.4, faces: 'w', fascia: m(22), top: m(28.8), back: m(24.4) },
+  // rebuilt with an upper tier in 2023-24; no steel shows above its roof, which folds down at the back and the ends
+  { id: 'anfield-road', name: 'Anfield Road Stand', x0: -38.2, z0: -82.6, x1: 57.7, z1: -38.5, faces: 's', fascia: m(30.5), top: m(38.5), back: m(34) },
 ];
 
 // ---------------------------------------------------------------------------

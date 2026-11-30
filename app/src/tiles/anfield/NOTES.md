@@ -62,3 +62,15 @@ On the map that followed, he accepted the builder's picks:
 - The Kop's banners, flags, giant flag and mosaics face the pitch, so from the opening view the Kop's own roof hides them; they show from the north side and from the pitch.
 - Banners held up on poles in the Kop's front rows hide a few fans for a moment, as in the photographs; deleting the `held` list in `banners.ts` takes them away.
 - The Shankly Gates stay shut.
+
+## The fidelity pass (1 December 2026)
+
+The collector liked the crowds and the density, and asked for a truer ground: stands that do not float, brick with texture, an exterior with more detail, girders as they are, and sides that come down over the ends of the stands. What changed:
+
+- **Brick and cladding.** Walls are dressed by colour (`dress` in `index.ts`, through `GeoBuilder.dress` in the engine): every red-brown wall on the tile is drawn as brick, with courses, mortar and the odd darker brick close up and a mottle from afar, and the stands' two claddings as ribbed sheeting.
+- **A file to each stand** (`stand-kop.ts`, `stand-main.ts`, `stand-dalglish.ts`, `stand-anfield-road.ts`) over a kit they share (`standkit.ts`), each rebuilt by a helper from the photographs in `references/anfield/stadium/`, among them the two the collector sent (45 and 46). The seats did not change. Each stand lists the crest and lettering on its walls (`MARKS`) and the signs it hangs (`SIGNS`).
+- **The Main Stand**: a translucent strip up to the line of the arched truss, a nearly level white roof behind it that folds down in facets at the back and both ends, lattice towers at the ends, and on 97 Avenue glass behind brick piers, the red glazed band and the podium with its stairs.
+- **The Kop**: a nearly level roof with rooflights under its own steel, a truss a third of the way back with frames across the roof and lattice legs at the ends; closed ends; on Walton Breck Road the rake overhanging on struts over brick piers, turnstile fronts and five banners.
+- **The Sir Kenny Dalglish Stand**: a lattice girder lying along the roof with a frame at every post; a back of ribbon windows, brick stair towers, turnstiles G to K and a brick middle block with two banners.
+- **The Anfield Road Stand**: a white roof that folds down to the eaves at the back and the ends, with no steel above it; the upper tier's underside leaning out on raking struts over a brick and glass base with turnstiles; closed ends, and the corner tower rising through the fold.
+- Open: the Anfield Road Stand's gate letters other than M and N are a guess; its north-east brick corner is square where the real one is rounded; the Main Stand's north tower is hidden where the two roofs meet.

@@ -53,8 +53,8 @@ const MAIN = standOf('main'), AR = standOf('anfield-road'), KOP = standOf('kop')
  */
 const PODIUM = { x0: MAIN.x1 - m(69), z0: MAIN.z0 + m(8), top: m(4) };
 const NORTH_BLOCK = { x0: MAIN.x1 - m(57), x1: MAIN.x1 - m(28), z: MAIN.z0 + m(1) };
-/** The podium's broad red stairs, which come out into the avenue at its middle. */
-const RED_STAIRS = { x0: MAIN.x1 - m(73), z0: (MAIN.z0 + MAIN.z1) / 2 - m(6), z1: (MAIN.z0 + MAIN.z1) / 2 + m(6) };
+/** The foot of the podium's long red-walled stair, where it comes out onto the avenue at the stand's middle (stand-main.ts). */
+const RED_STAIRS = { x0: MAIN.x1 - m(69), z0: (MAIN.z0 + MAIN.z1) / 2, z1: (MAIN.z0 + MAIN.z1) / 2 + 1.4 };
 /** The Anfield Road Stand's back wall, and its east end, as stands.ts builds them. */
 const AR_BACK = AR.z1 - m(62.5), AR_EAST = AR.x1 - m(1);
 /** The Kop's east end, as built. */
