@@ -122,6 +122,10 @@ function build(k: Build): TileParts {
   // --- parked cars in the Dalglish Stand car park, in two rows either side of its aisle ---
   const parked: ParkedSpot[] = [];
   for (const p of PARKING) if (k.rand() < (p.heading === 0 ? 0.75 : 0.6)) parked.push({ x: p.x, y: 0, z: p.z, heading: p.heading });
+  // the bays painted on the car park's tarmac, a white line between each place and the next, in both rows
+  for (const [xa, xb] of [[60.0, 67.3], [72.8, 79.9]]) {
+    for (let z = PARKING[0].z - 3.75; z <= 74; z += 7.5) k.b.box(xa, 0.03, z - 0.08, xb, 0.05, z + 0.08, 0xe6e6df, { faces: 'T' });
+  }
   const heroSpots: HeroSpot[] = HERO_SPOTS.map((h) => ({ id: h.id, x: h.x, y: 0, z: h.z, heading: h.heading }));
 
   // --- checks, on the development server: roads, lots in streets, and what the opening view sees ---
