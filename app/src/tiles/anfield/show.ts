@@ -16,6 +16,8 @@ import type { Build } from '../../engine/tile';
 import { createCrowd, type Crowd } from './crowd';
 import { CLUBS, LEGENDS, LIVERPOOL, SQUAD, type Club, type Player } from './kits';
 import { createMatch, type Match, type MatchEvent, type Team } from './match';
+import { scoreboardCorner } from './pitch';
+import { buildScoreboard, scoreboardPlace } from './scoreboard';
 
 /** The parts of a matchday, in order, and how long each lasts in seconds. The match's own parts are timed by the match. */
 const DAY = [
@@ -54,6 +56,7 @@ export interface Show {
 export function buildShow(k: Build): Show {
   const crowd: Crowd = createCrowd(k);
   const match: Match = createMatch(k);
+  const board = buildScoreboard(k, scoreboardPlace(scoreboardCorner()));
 
   // the visitors, in turn from a club chosen by chance
   let turn = Math.floor(Math.random() * Math.max(1, CLUBS.length)), days = 0;
@@ -154,6 +157,15 @@ export function buildShow(k: Build): Show {
       }
       match.update(dt, time);
       crowd.update(dt, time);
+
+      // the scoreboard: the score and the clock while the match is on, and words before, between and after
+      const code = away?.code ?? 'VIS', home = legends ? 'LFC' : 'LIV', [sh, sa] = match.score;
+      const ph = match.phase;
+      if (ph === 'first' || ph === 'second') board.show({ home, away: code, score: [sh, sa], clock: `${Math.min(90, Math.floor(match.minute))}'` });
+      else if (ph === 'halftime') board.show({ words: `HALF TIME  ${home} ${sh}-${sa} ${code}` });
+      else if (ph === 'fulltime' || ph === 'leaving' || part === 'leave') board.show({ words: `FULL TIME  ${home} ${sh}-${sa} ${code}` });
+      else if (ph === 'walkout' || ph === 'lineup' || part === 'arrive') board.show({ words: legends ? `LEGENDS  LFC v ${code}` : `${home} v ${code}` });
+      else board.show({ words: 'WELCOME TO ANFIELD' });
     },
   };
 }

@@ -21,6 +21,12 @@ export function grassEdges(): { x0: number; x1: number; z0: number; z1: number }
   return { x0: by('main').x1, x1: by('dalglish').x0, z0: by('anfield-road').z1, z1: by('kop').z0 };
 }
 
+/** Where the scoreboard's housing hangs, in the south corner. */
+export function scoreboardCorner(): { x: number; z: number } {
+  const g = grassEdges();
+  return { x: g.x1 - m(3), z: g.z1 - m(3) };
+}
+
 /** A white line on the grass from (x0, z0) to (x1, z1), `w` metres wide. */
 function line(b: GeoBuilder, x0: number, z0: number, x1: number, z1: number, w = 0.2): void {
   const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz) || 1, hx = (-dz / l) * m(w) / 2, hz = (dx / l) * m(w) / 2;
@@ -141,9 +147,9 @@ export function buildPitch(k: Build): void {
   }
 
   // --- the scoreboard: long, low and red, hung across the south corner at the upper tier's height ---
-  const sc = { x: g.x1 - m(3), z: g.z1 - m(3) }, yaw = -Math.PI / 4;
+  // (its face is a board of the tile's own, which the director keeps up to date: scoreboard.ts)
+  const sc = scoreboardCorner(), yaw = -Math.PI / 4;
   b.obox(sc.x, m(15), sc.z, m(6), m(1.4), m(0.5), yaw, 0x1b1b1f, { faces: 'NESWTB' });
-  b.obox(sc.x - m(0.35), m(15), sc.z - m(0.35), m(5.6), m(1.1), m(0.05), yaw, LED_RED, { win: interior(2) });
   b.beam([sc.x, m(16.4), sc.z], [sc.x + m(2), m(22), sc.z + m(2)], m(0.15), m(0.15), STEEL_DARK);
 
   // --- the light of the floodlights on the pitch at night ---
