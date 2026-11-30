@@ -19,6 +19,7 @@ import { MARK_SIGNS, hangMarks } from './marks';
 import { buildMemorials } from './memorials';
 import { MODEL_FILES } from './models';
 import { buildPitch } from './pitch';
+import { buildShow } from './show';
 import { AREAS, HERO_SPOTS, LOTS, SEEN, STANDS, STREETS, THINGS } from './plan';
 import { buildStands } from './stands';
 
@@ -83,6 +84,10 @@ function build(k: Build): TileParts {
   buildPitch(k);
   hangMarks(k);
   buildMemorials(k);
+
+  // --- the matchdays: the crowd, the match and the streets, every four minutes or so ---
+  const show = buildShow(k);
+  k.each((dt, time) => show.update(dt, time));
 
   // --- what stands round the ground: each file of models builds its own lots and things ---
   for (const f of MODEL_FILES) {

@@ -1,0 +1,159 @@
+// The matchday director. Anfield lives by its matches: the collector asked
+// for them to come round often enough that someone watching casually sees a
+// couple play out. So a whole matchday, from the crowd coming in to the
+// ground emptying, takes about four minutes, and the next follows after a
+// short quiet spell. The first walks out soon after the page opens.
+//
+// The visitors come in turn, every club of the season, each in the kit it
+// wears at Anfield; now and then the Legends play instead. The director only
+// says what happens when: the crowd (crowd.ts), the match (match.ts) and the
+// streets do it.
+//
+// On the development server, `anfieldShow` in the console: `state()`, `jump(phase)`
+// to go straight to a part of the day, and `next(clubId)` to choose the next visitors.
+
+import type { Build } from '../../engine/tile';
+import { createCrowd, type Crowd } from './crowd';
+import { CLUBS, LEGENDS, LIVERPOOL, SQUAD, type Club, type Player } from './kits';
+import { createMatch, type Match, type MatchEvent, type Team } from './match';
+
+/** The parts of a matchday, in order, and how long each lasts in seconds. The match's own parts are timed by the match. */
+const DAY = [
+  ['arrive', 28],
+  ['match', 0],
+  ['leave', 30],
+  ['quiet', 45],
+] as const;
+type Part = (typeof DAY)[number][0];
+
+/** How long each half lasts, and half-time. */
+const HALF = 36, HALFTIME = 9;
+
+/** Every how many matchdays the Legends play. */
+const LEGENDS_EVERY = 6;
+
+/** Eleven players numbered 1 to 11, for a side whose squad is not known. */
+function plainSide(): Player[] {
+  const pos: Player['position'][] = ['GK', 'DF', 'DF', 'DF', 'DF', 'MF', 'MF', 'MF', 'FW', 'FW', 'FW'];
+  const skins = ['#e9c7a7', '#c89571', '#8d5a3b', '#5b3a29', '#f1d2b8'], hair = ['#2b1d14', '#6b4a2b', '#c9a36b', '#151515'];
+  return pos.map((position, i) => ({ name: '', number: i + 1, position, look: { skin: skins[i % skins.length], hair: hair[(i * 3) % hair.length], height: 1.8 } }));
+}
+
+/** The eleven who start: a goalkeeper, four defenders, three midfielders and three forwards, from whoever is in the squad. */
+function elevenOf(list: Player[]): Player[] {
+  if (list.length < 11) return plainSide();
+  const take = (p: Player['position'], n: number): Player[] => list.filter((x) => x.position === p).slice(0, n);
+  const side = [...take('GK', 1), ...take('DF', 4), ...take('MF', 3), ...take('FW', 3)];
+  return side.length === 11 ? side : plainSide();
+}
+
+export interface Show {
+  update(dt: number, time: number): void;
+}
+
+export function buildShow(k: Build): Show {
+  const crowd: Crowd = createCrowd(k);
+  const match: Match = createMatch(k);
+
+  // the visitors, in turn from a club chosen by chance
+  let turn = Math.floor(Math.random() * Math.max(1, CLUBS.length)), days = 0;
+  let next: Club | null = null;
+  const visitors = (): Club | null => {
+    if (next) {
+      const c = next;
+      next = null;
+      return c;
+    }
+    if (CLUBS.length === 0) return null;
+    return CLUBS[turn++ % CLUBS.length];
+  };
+
+  let part: Part = 'arrive', t = DAY[0][1] * 0.45, away: Club | null = null, legends = false;
+  /** When the crowd goes back to its seats after a goal or a chance. */
+  let calm = 0;
+
+  const prepare = (): void => {
+    days++;
+    legends = LEGENDS.length >= 11 && days % LEGENDS_EVERY === 0;
+    away = visitors();
+    const kit = away ? (away[away.atAnfield] ?? away.away) : { shirt: '#f2f2f2', shorts: '#1c2a4a', socks: '#f2f2f2', number: '#1c2a4a' };
+    const home: Team = { name: 'Liverpool', code: 'LIV', kit: LIVERPOOL.home, keeper: LIVERPOOL.keeper, players: elevenOf(legends ? LEGENDS : SQUAD) };
+    const visiting: Team = { name: away?.name ?? 'Visitors', code: away?.code ?? 'VIS', kit, keeper: away?.keeper ?? { shirt: '#f1c40f', shorts: '#111111', socks: '#f1c40f', number: '#111111' }, players: plainSide() };
+    match.setup(home, visiting, { legends, seed: days });
+  };
+
+  match.on((e: MatchEvent) => {
+    if (e.kind === 'goal') {
+      crowd.mood(e.side === 'home' ? 'goal' : 'away-goal');
+      calm = 7;
+    } else if (e.kind === 'chance') {
+      crowd.mood('standing');
+      calm = 2.5;
+    } else if (e.kind === 'kickoff') {
+      crowd.mood('seated');
+    } else if (e.kind === 'fulltime') {
+      crowd.mood('standing');
+      calm = 0;
+    }
+  });
+
+  const enter = (p: Part): void => {
+    part = p;
+    t = 0;
+    if (p === 'arrive') {
+      prepare();
+      crowd.mood('seated');
+    } else if (p === 'match') {
+      crowd.fill(1, away ? away.colours : null);
+      crowd.mood('scarves');
+      match.start({ half: HALF, halftime: HALFTIME });
+    } else if (p === 'leave') {
+      crowd.mood('leaving');
+    } else {
+      crowd.mood('empty');
+      crowd.fill(0, null);
+      match.clear();
+    }
+  };
+
+  // the first matchday is already under way when the page opens: the ground is half full
+  prepare();
+  crowd.fill(0.45, away ? (away as Club).colours : null);
+  crowd.mood('seated');
+
+  if (import.meta.env.DEV) {
+    (window as unknown as { anfieldShow: unknown }).anfieldShow = {
+      state: () => ({ part, t: Math.round(t * 10) / 10, phase: match.phase, minute: Math.round(match.minute), score: match.score, away: away?.name ?? null, legends }),
+      jump: (p: Part) => enter(p),
+      next: (id: string) => {
+        next = CLUBS.find((c) => c.id === id) ?? null;
+        return next?.name ?? `no club called ${id}`;
+      },
+    };
+  }
+
+  return {
+    update(dt, time) {
+      t += dt;
+      if (calm > 0) {
+        calm -= dt;
+        if (calm <= 0 && (match.phase === 'first' || match.phase === 'second')) crowd.mood('seated');
+      }
+      if (part === 'arrive') {
+        crowd.fill(Math.min(1, 0.15 + t / DAY[0][1]), away ? away.colours : null);
+        if (t >= DAY[0][1]) enter('match');
+      } else if (part === 'match') {
+        // the scarves come down once the teams are lined up and the match is under way
+        if (match.phase === 'first' && t < 60) crowd.mood('seated');
+        if (match.phase === 'leaving' || (match.phase === 'off' && t > 5)) enter('leave');
+      } else if (part === 'leave') {
+        crowd.fill(Math.max(0, 1 - t / DAY[2][1]), away ? away.colours : null);
+        if (t >= DAY[2][1]) enter('quiet');
+      } else if (t >= DAY[3][1]) {
+        enter('arrive');
+      }
+      match.update(dt, time);
+      crowd.update(dt, time);
+    },
+  };
+}
