@@ -17,7 +17,7 @@ import type { SignDef } from '../../engine/signs';
 import type { Build } from '../../engine/tile';
 import { BIRD_H, H as BIRD_FULL, PATH, RULE, W as BIRD_W } from './liverbird';
 import { STANDS, THINGS, m } from './plan';
-import { CRESTS as WALTON_CRESTS } from './walton';
+import { ALBERT_SCREEN, CRESTS as WALTON_CRESTS } from './walton';
 
 // ---------------------------------------------------------------------------
 // Colours, from the tracing the research names, and the ground's own
@@ -401,8 +401,9 @@ export function hangMarks(k: Build): void {
   // This Is Anfield, on the wall at the back of the tunnel, where the players pass it on the way out
   k.sign('anfield-this-is-anfield', main.x1 - m(5) + 0.04, m(1.9), m(2.5), 1, 0, m(1.1));
 
-  // the screen in The Albert's gable, facing Walton Breck Road
-  k.sign('anfield-screen', -24.25, m(6.4), 87.65, 0, 1, m(3.4), m(6.6));
+  // the screen in The Albert's gable, which faces the Kop's forecourt as it does in life (walton.ts)
+  const sc = ALBERT_SCREEN;
+  k.sign('anfield-screen', sc.x, sc.y, sc.z, sc.nx, sc.nz, sc.h, sc.w);
 
   // The crests round the Kop's forecourt, where walton.ts leaves their places: the store's
   // silver relief on its brick to the street, the crest in the Paisley Gateway's east leaf,

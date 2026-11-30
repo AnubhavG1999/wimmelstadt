@@ -87,7 +87,7 @@ const CANOPY = { deep: PAISLEY.z - 2.5, shallow: CHAMPIONS.z - 2.0, step: PAISLE
  * turned a quarter here: 'road' puts the gable on Walton Breck Road and the
  * front on the forecourt. Either way ALBERT_SCREEN says where the screen goes.
  */
-const ALBERT_GABLE: 'road' | 'forecourt' = 'road';
+const ALBERT_GABLE: 'road' | 'forecourt' = 'forecourt';
 
 /** The screen as marks.ts hangs it: m(3.4) tall at sixteen by nine, centred m(6.4) up. */
 const SCREEN = { h: m(3.4), w: (m(3.4) * 16) / 9, y: m(6.4) };

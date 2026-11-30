@@ -221,7 +221,7 @@ export const SEEN = [
   { id: 'the tunnel', x: -19.3, y: 0, z: 0 },
   { id: 'the Shankly statue', x: -1, y: 1, z: 80 },
   { id: 'the Paisley Gateway', x: 14, y: 1, z: 77.5 },
-  { id: "The Albert's screen", x: -24, y: 5, z: 87.6 },
+  { id: "The Albert's screen", x: -19.35, y: 4.5, z: 82.75 },
   { id: 'Walton Breck Road', x: 0, y: 1, z: 96 },
   { id: 'Skerries Road', x: 88, y: 1, z: 0 },
   ...HERO_SPOTS.map((h) => ({ id: `the hero at ${h.id}`, x: h.x, y: 1, z: h.z })),
