@@ -60,5 +60,5 @@ On the map that followed, he accepted the builder's picks:
 ## Open for the collector
 
 - The Kop's banners, flags, giant flag and mosaics face the pitch, so from the opening view the Kop's own roof hides them; they show from the north side and from the pitch.
-- Banners held up on poles in the Kop's front rows hide a few fans for a moment, as in the photographs; deleting the \`held\` list in \`banners.ts\` takes them away.
+- Banners held up on poles in the Kop's front rows hide a few fans for a moment, as in the photographs; deleting the `held` list in `banners.ts` takes them away.
 - The Shankly Gates stay shut.
