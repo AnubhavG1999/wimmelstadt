@@ -15,6 +15,7 @@ import { buildPath } from '../../engine/paths';
 import { clearOfStreets, finishStreets, lampsAlong, street } from '../../engine/roads';
 import type { SignDef } from '../../engine/signs';
 import type { Build, HeroSpot, ParkedSpot, Route, TileDef, TileParts } from '../../engine/tile';
+import { MODEL_FILES } from './models';
 import { buildPitch } from './pitch';
 import { AREAS, HERO_SPOTS, LOTS, SEEN, STANDS, STREETS, THINGS } from './plan';
 import { buildStands } from './stands';
@@ -31,10 +32,13 @@ function nameSign(id: string, text: string): SignDef {
   return { id: boardOf(id), lines: [text.toUpperCase()], color: '#1d1f24', ink: '#e9e2cf', aspect, kind: 'board', size: [Math.round(aspect * 40), 40] };
 }
 
+/** The lots and things that a file of models builds, and the scoreboard, which the pitch builds: the blockout leaves these out. */
+const CLAIMED = new Set<string>(['scoreboard', ...MODEL_FILES.flatMap((f) => [...f.lots, ...f.things])]);
+
 const SIGNS: SignDef[] = [
-  ...AREAS.map((a) => nameSign(a.id, a.name)),
-  ...LOTS.filter((l, i) => LOTS.findIndex((o) => o.name === l.name) === i).map((l) => nameSign(l.id, l.name)),
-  ...THINGS.map((t) => nameSign(t.id, t.name)),
+  ...LOTS.filter((l, i) => !CLAIMED.has(l.id) && LOTS.findIndex((o) => o.name === l.name) === i).map((l) => nameSign(l.id, l.name)),
+  ...THINGS.filter((t) => !CLAIMED.has(t.id)).map((t) => nameSign(t.id, t.name)),
+  ...MODEL_FILES.flatMap((f) => f.signs),
 ];
 
 /** Colours of what is still blockout: plain, so that nothing is mistaken for what will be built. */
@@ -75,22 +79,26 @@ function build(k: Build): TileParts {
   buildStands(k);
   buildPitch(k);
 
-  // --- the buildings round the ground ---
-  for (const l of LOTS) b.box(l.x0, 0, l.z0, l.x1, l.h, l.z1, l.id === 'albert' || l.id === 'park-pub' ? PUB : l.id === 'store' ? STORE : BRICK);
+  // --- what stands round the ground: each file of models builds its own lots and things ---
+  for (const f of MODEL_FILES) {
+    try {
+      f.build(k);
+    } catch (e) {
+      console.error(`Anfield: the models in ${f.name}.ts failed, and the rest of the tile is built without them.`, e);
+    }
+  }
 
-  // --- the things to find, as posts of their own height ---
-  for (const t of THINGS) b.box(t.x - 0.5, 0, t.z - 0.5, t.x + 0.5, t.h, t.z + 0.5, 0x3c4047);
-
-  // --- name boards over everything, facing the view ---
+  // --- whatever no file builds yet is still blockout: a box of its height with its name over it ---
+  for (const l of LOTS) if (!CLAIMED.has(l.id)) b.box(l.x0, 0, l.z0, l.x1, l.h, l.z1, l.id === 'albert' || l.id === 'park-pub' ? PUB : l.id === 'store' ? STORE : BRICK);
+  for (const t of THINGS) if (!CLAIMED.has(t.id)) b.box(t.x - 0.5, 0, t.z - 0.5, t.x + 0.5, t.h, t.z + 0.5, 0x3c4047);
   const label = (id: string, x: number, y: number, z: number, h = 2.2): number => k.sign(boardOf(id), x, y, z, TO_VIEW[0], TO_VIEW[1], h, 40);
-  for (const a of AREAS) label(a.id, (a.x0 + a.x1) / 2, 2.5, (a.z0 + a.z1) / 2, 1.6);
   const named = new Set<string>();
   for (const l of LOTS) {
-    if (named.has(l.name)) continue;
+    if (CLAIMED.has(l.id) || named.has(l.name)) continue;
     named.add(l.name);
     label(l.id, (l.x0 + l.x1) / 2, l.h + 1.8, (l.z0 + l.z1) / 2, 1.6);
   }
-  for (const t of THINGS) label(t.id, t.x, t.h + 1.2, t.z, 1.1);
+  for (const t of THINGS) if (!CLAIMED.has(t.id)) label(t.id, t.x, t.h + 1.2, t.z, 1.1);
 
   // --- the traffic: one route there and back, keeping left ---
   const routes: Route[] = [{ id: 'u', segs: toSegs(thereAndBack(line, st.off, st.loop, st.loop)), speed: st.speed, count: 18 }];
